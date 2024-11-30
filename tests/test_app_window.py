@@ -2,7 +2,7 @@ import pytest
 from unittest.mock import Mock, patch, MagicMock
 import tkinter as tk
 from tkinter import TclError
-from app_window import OCRApplication, ButtonConfig
+from main import OCRApplication, ButtonConfig
 
 
 @pytest.fixture
