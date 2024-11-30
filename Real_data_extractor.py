@@ -297,11 +297,11 @@ def main():
 
     try:
         print("\n=== 右眼画像の処理を開始 ===")
-        right_measurements = process_directory(right_directory, '右', config)
+        right_measurements = process_directory(right_directory, 'R', config)
         print(f"\n右眼の処理完了: {len(right_measurements)}件のファイルを処理しました")
 
         print("\n=== 左眼画像の処理を開始 ===")
-        left_measurements = process_directory(left_directory, '左', config)
+        left_measurements = process_directory(left_directory, 'L', config)
         print(f"\n左眼の処理完了: {len(left_measurements)}件のファイルを処理しました")
 
         if right_measurements or left_measurements:
