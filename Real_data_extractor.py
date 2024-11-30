@@ -85,9 +85,9 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
         debug_output_dir = Path('processed')
         debug_output_dir.mkdir(exist_ok=True)
 
-        cv2.imwrite(str(debug_output_dir / f'processed_measurements_{eye_side}_{image_path_obj.stem}.jpg'),
+        cv2.imwrite(str(debug_output_dir / f'processed_{image_path_obj.stem}.jpg'),
                     processed_measurements)
-        cv2.imwrite(str(debug_output_dir / f'processed_axis_{eye_side}_{image_path_obj.stem}.jpg'), processed_axis)
+        cv2.imwrite(str(debug_output_dir / f'processed_axis_{image_path_obj.stem}.jpg'), processed_axis)
 
         # 通常の測定値の抽出
         custom_config = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789.'

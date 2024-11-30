@@ -68,7 +68,7 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
         roi = extract_measurement_region(image, config)
         processed_roi = preprocess_image(roi)
 
-        debug_output = Path('processed') / f'processed_{eye_side}_{image_path_obj.stem}.jpg'
+        debug_output = Path('processed') / f'processed_{image_path_obj.stem}.jpg'
         debug_output.parent.mkdir(exist_ok=True)
         cv2.imwrite(str(debug_output), processed_roi)
 
