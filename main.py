@@ -14,11 +14,16 @@ from PyQt6.QtWidgets import (
     QLabel
 )
 from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QInputDialog
+from config_manager import ConfigManager
+import shutil
+from desktop_move_files import get_prefix_from_path
 
 
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
+        self.config_manager = ConfigManager()
         self.init_ui()
 
     def init_ui(self):
@@ -97,12 +102,68 @@ class MainWindow(QMainWindow):
         self.close_btn.clicked.connect(self.close)
 
     def import_images(self, folder_type):
-        # 画像取り込み処理の実装
-        QMessageBox.information(self, "情報", f"{folder_type}フォルダに画像を取り込みます")
+        try:
+            desktop_path = os.path.join(os.path.expanduser('~'), 'Desktop')
+            destination_path = self.config_manager.config.get('Paths', f'{folder_type}_path')
+
+            if not os.path.exists(destination_path):
+                QMessageBox.warning(self, "エラー", f"移動先のディレクトリが存在しません: {destination_path}")
+                return
+
+            prefix = get_prefix_from_path(destination_path)
+            moved_files = 0
+
+            # 画像ファイルを探して移動
+            for filename in os.listdir(desktop_path):
+                if filename.lower().endswith(('.jpg', '.jpeg')) and filename.isdigit():
+                    source_file = os.path.join(desktop_path, filename)
+                    new_filename = prefix + filename
+                    destination_file = os.path.join(destination_path, new_filename)
+
+                    shutil.move(source_file, destination_file)
+                    moved_files += 1
+
+            QMessageBox.information(self, "完了", f"{moved_files}個のファイルを{folder_type}フォルダに移動しました")
+        except Exception as e:
+            QMessageBox.critical(self, "エラー", f"画像の移動中にエラーが発生しました: {str(e)}")
 
     def return_to_desktop(self):
-        # デスクトップに戻す処理の実装
-        QMessageBox.information(self, "情報", "選択した画像をデスクトップに戻します")
+        try:
+            folders = {
+                "右眼 ICLSIZE": "Right_ICLSIZE_path",
+                "左眼 ICLSIZE": "Left_ICLSIZE_path",
+                "右眼 Real": "Right_Real_path",
+                "左眼 Real": "Left_Real_path"
+            }
+
+            folder, ok = QInputDialog.getItem(
+                self, "フォルダ選択",
+                "復元元のフォルダを選択してください：",
+                folders.keys(),
+                0, False
+            )
+
+            if not ok:
+                return
+
+            source_path = self.config_manager.config.get('Paths', folders[folder])
+            desktop_path = os.path.join(os.path.expanduser('~'), 'Desktop')
+            prefix = get_prefix_from_path(source_path)
+            moved_files = 0
+
+            # プレフィックスの付いたファイルを探して移動
+            for filename in os.listdir(source_path):
+                if filename.startswith(prefix) and filename.endswith(('.jpg', '.jpeg')):
+                    source_file = os.path.join(source_path, filename)
+                    original_filename = filename[len(prefix):]
+                    destination_file = os.path.join(desktop_path, original_filename)
+
+                    shutil.move(source_file, destination_file)
+                    moved_files += 1
+
+            QMessageBox.information(self, "完了", f"{moved_files}個のファイルをデスクトップに戻しました")
+        except Exception as e:
+            QMessageBox.critical(self, "エラー", f"画像の移動中にエラーが発生しました: {str(e)}")
 
     def open_image_folder(self):
         # 画像フォルダを開く処理の実装
