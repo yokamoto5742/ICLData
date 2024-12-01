@@ -1,173 +1,139 @@
 import sys
 import os
+from pathlib import Path
 from PyQt6.QtWidgets import (
-    QApplication, 
-    QMainWindow, 
-    QWidget, 
-    QVBoxLayout, 
+    QApplication,
+    QMainWindow,
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QGridLayout,
     QPushButton,
     QMessageBox,
-    QProgressDialog
+    QFileDialog,
+    QLabel
 )
-from PyQt6.QtCore import Qt, QThread, pyqtSignal
-from pathlib import Path
-from config_manager import ConfigManager
-import ICLSIZE_data_extractor as iclsize
-import Real_data_extractor as real
+from PyQt6.QtCore import Qt
 
-VERSION = "1.0.2"
-LAST_UPDATED = "2024/11/07"
-
-class DataExtractionWorker(QThread):
-    progress = pyqtSignal(str)
-    finished = pyqtSignal(bool, str)
-
-    def run(self):
-        try:
-            config = ConfigManager()
-            
-            # ICLSIZE データの抽出
-            self.progress.emit("ICLSIZEデータの抽出を開始します...")
-            
-            # 右眼ICLSIZE
-            self.progress.emit("右眼ICLSIZEデータを処理中...")
-            right_iclsize = iclsize.process_directory(
-                config.config.get('Paths', 'Right_ICLSIZE_path'),
-                '右',
-                config
-            )
-            
-            # 左眼ICLSIZE
-            self.progress.emit("左眼ICLSIZEデータを処理中...")
-            left_iclsize = iclsize.process_directory(
-                config.config.get('Paths', 'Left_ICLSIZE_path'),
-                '左',
-                config
-            )
-            
-            # ICLSIZEデータの保存
-            if right_iclsize or left_iclsize:
-                df_iclsize = iclsize.create_separated_dataframe(right_iclsize, left_iclsize)
-                output_path_iclsize = str(Path(config.config.get('Paths', 'output_path')) / 'ICLSIZE_data.csv')
-                df_iclsize.to_csv(output_path_iclsize, index=False, encoding='utf-8-sig')
-            
-            # Real データの抽出
-            self.progress.emit("Realデータの抽出を開始します...")
-            
-            # 右眼Real
-            self.progress.emit("右眼Realデータを処理中...")
-            right_real = real.process_directory(
-                config.config.get('Paths', 'Right_Real_path'),
-                '右',
-                config
-            )
-            
-            # 左眼Real
-            self.progress.emit("左眼Realデータを処理中...")
-            left_real = real.process_directory(
-                config.config.get('Paths', 'Left_Real_path'),
-                '左',
-                config
-            )
-            
-            # Realデータの保存
-            if right_real or left_real:
-                df_real = real.create_separated_dataframe(right_real, left_real)
-                output_path_real = str(Path(config.config.get('Paths', 'output_path')) / 'Real_data.csv')
-                df_real.to_csv(output_path_real, index=False, encoding='utf-8-sig')
-            
-            total_files = len(right_iclsize) + len(left_iclsize) + len(right_real) + len(left_real)
-            success_message = f"処理が完了しました。合計{total_files}件のファイルを処理しました。"
-            self.finished.emit(True, success_message)
-            
-        except Exception as e:
-            error_message = f"エラーが発生しました: {str(e)}"
-            self.finished.emit(False, error_message)
 
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
+        self.init_ui()
+
+    def init_ui(self):
+        # メインウィンドウの設定
         self.setWindowTitle("ICLData v1.0.0")
-        self.setFixedSize(300, 150)
-        
+        self.setFixedSize(400, 300)
+
         # メインウィジェットとレイアウトの設定
         main_widget = QWidget()
         self.setCentralWidget(main_widget)
         layout = QVBoxLayout()
         main_widget.setLayout(layout)
-        
-        # ボタンの作成
-        self.extract_button = QPushButton("術前データ抽出")
-        self.clear_button = QPushButton("抽出画像クリア")
-        self.close_button = QPushButton("閉じる")
-        
-        # ボタンのスタイル設定
-        for button in [self.extract_button, self.clear_button, self.close_button]:
-            button.setFixedHeight(30)
-            layout.addWidget(button)
-        
+
+        # タイトルラベル
+        title_label = QLabel("デスクトップの画像取り込み")
+        title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(title_label)
+
+        # グリッドレイアウトの作成（2x2グリッド）
+        grid_layout = QGridLayout()
+
+        # 画像取り込みボタンの作成
+        self.right_real_btn = QPushButton("右眼Real")
+        self.left_real_btn = QPushButton("左眼Real")
+        self.right_iclsize_btn = QPushButton("右眼ICLSIZE")
+        self.left_iclsize_btn = QPushButton("左眼ICLSIZE")
+
+        # グリッドにボタンを配置
+        grid_layout.addWidget(self.right_real_btn, 0, 0)
+        grid_layout.addWidget(self.left_real_btn, 0, 1)
+        grid_layout.addWidget(self.right_iclsize_btn, 1, 0)
+        grid_layout.addWidget(self.left_iclsize_btn, 1, 1)
+
+        layout.addLayout(grid_layout)
+
+        # 水平レイアウトの作成
+        h_layout = QHBoxLayout()
+        self.return_desktop_btn = QPushButton("デスクトップに戻す")
+        self.open_folder_btn = QPushButton("画像フォルダを開く")
+        h_layout.addWidget(self.return_desktop_btn)
+        h_layout.addWidget(self.open_folder_btn)
+        layout.addLayout(h_layout)
+
+        # その他のボタンの作成
+        self.extract_data_btn = QPushButton("検査データ抽出")
+        self.delete_images_btn = QPushButton("検査画像削除")
+        self.restore_backup_btn = QPushButton("バックアップ復元")
+        self.close_btn = QPushButton("閉じる")
+
+        # ボタンをレイアウトに追加
+        layout.addWidget(self.extract_data_btn)
+
+        h_layout2 = QHBoxLayout()
+        h_layout2.addWidget(self.delete_images_btn)
+        h_layout2.addWidget(self.restore_backup_btn)
+        layout.addLayout(h_layout2)
+
+        layout.addWidget(self.close_btn)
+
         # シグナルとスロットの接続
-        self.extract_button.clicked.connect(self.start_extraction)
-        self.clear_button.clicked.connect(self.clear_processed_images)
-        self.close_button.clicked.connect(self.close)
-        
-        # 進捗ダイアログの初期化
-        self.progress_dialog = None
-        self.worker = None
+        self.connect_signals()
 
-    def start_extraction(self):
-        self.extract_button.setEnabled(False)
-        self.progress_dialog = QProgressDialog("データを抽出中...", "キャンセル", 0, 0, self)
-        self.progress_dialog.setWindowModality(Qt.WindowModality.WindowModal)
-        self.progress_dialog.setAutoClose(False)
-        self.progress_dialog.setAutoReset(False)
-        self.progress_dialog.setMinimumDuration(0)
-        self.progress_dialog.show()
-        
-        self.worker = DataExtractionWorker()
-        self.worker.progress.connect(self.update_progress)
-        self.worker.finished.connect(self.extraction_finished)
-        self.worker.start()
+    def connect_signals(self):
+        # 画像取り込みボタン
+        self.right_real_btn.clicked.connect(lambda: self.import_images('Right_Real'))
+        self.left_real_btn.clicked.connect(lambda: self.import_images('Left_Real'))
+        self.right_iclsize_btn.clicked.connect(lambda: self.import_images('Right_ICLSIZE'))
+        self.left_iclsize_btn.clicked.connect(lambda: self.import_images('Left_ICLSIZE'))
 
-    def update_progress(self, message):
-        if self.progress_dialog:
-            self.progress_dialog.setLabelText(message)
+        # その他のボタン
+        self.return_desktop_btn.clicked.connect(self.return_to_desktop)
+        self.open_folder_btn.clicked.connect(self.open_image_folder)
+        self.extract_data_btn.clicked.connect(self.extract_data)
+        self.delete_images_btn.clicked.connect(self.delete_images)
+        self.restore_backup_btn.clicked.connect(self.restore_backup)
+        self.close_btn.clicked.connect(self.close)
 
-    def extraction_finished(self, success, message):
-        self.extract_button.setEnabled(True)
-        if self.progress_dialog:
-            self.progress_dialog.close()
-        
-        if success:
-            QMessageBox.information(self, "完了", message)
-            # 生成されたCSVファイルを開く
-            config = ConfigManager()
-            output_path = config.config.get('Paths', 'output_path')
-            for file_name in ['ICLSIZE_data.csv', 'Real_data.csv']:
-                file_path = str(Path(output_path) / file_name)
-                if os.path.exists(file_path):
-                    os.startfile(file_path)
-        else:
-            QMessageBox.critical(self, "エラー", message)
+    def import_images(self, folder_type):
+        # 画像取り込み処理の実装
+        QMessageBox.information(self, "情報", f"{folder_type}フォルダに画像を取り込みます")
 
-    def clear_processed_images(self):
-        try:
-            processed_dir = Path('processed')
-            if processed_dir.exists():
-                for file in processed_dir.glob('*.*'):
-                    file.unlink()
-                processed_dir.rmdir()
-                QMessageBox.information(self, "完了", "抽出画像を削除しました。")
-            else:
-                QMessageBox.information(self, "情報", "削除する抽出画像がありません。")
-        except Exception as e:
-            QMessageBox.critical(self, "エラー", f"画像の削除中にエラーが発生しました: {str(e)}")
+    def return_to_desktop(self):
+        # デスクトップに戻す処理の実装
+        QMessageBox.information(self, "情報", "選択した画像をデスクトップに戻します")
+
+    def open_image_folder(self):
+        # 画像フォルダを開く処理の実装
+        QMessageBox.information(self, "情報", "画像フォルダを開きます")
+
+    def extract_data(self):
+        # データ抽出処理の実装
+        QMessageBox.information(self, "情報", "検査データを抽出します")
+
+    def delete_images(self):
+        # 画像削除処理の実装
+        reply = QMessageBox.question(
+            self,
+            "確認",
+            "検査画像を削除してもよろしいですか？",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+        )
+        if reply == QMessageBox.StandardButton.Yes:
+            QMessageBox.information(self, "情報", "検査画像を削除しました")
+
+    def restore_backup(self):
+        # バックアップ復元処理の実装
+        QMessageBox.information(self, "情報", "バックアップを復元します")
+
 
 def main():
     app = QApplication(sys.argv)
     window = MainWindow()
     window.show()
     sys.exit(app.exec())
+
 
 if __name__ == '__main__':
     main()
