@@ -166,8 +166,16 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(self, "エラー", f"画像の移動中にエラーが発生しました: {str(e)}")
 
     def open_image_folder(self):
-        # 画像フォルダを開く処理の実装
-        QMessageBox.information(self, "情報", "画像フォルダを開きます")
+        try:
+            image_path = self.config_manager.config.get('Paths', 'ICLimage_path')
+
+            if os.path.exists(image_path):
+                os.startfile(image_path)
+            else:
+                QMessageBox.warning(self, "警告", f"フォルダが見つかりません: {image_path}")
+
+        except Exception as e:
+            QMessageBox.critical(self, "エラー", f"フォルダ操作中にエラーが発生しました: {str(e)}")
 
     def extract_data(self):
         # データ抽出処理の実装

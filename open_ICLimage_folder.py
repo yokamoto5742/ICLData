@@ -2,13 +2,7 @@ import os
 import configparser
 
 
-def open_iclimage_folder(config_path='config.ini'):
-    """
-    ICLimageフォルダを開く関数
-
-    Args:
-        config_path (str): 設定ファイルのパス
-    """
+def open_image_folder(config_path='config.ini'):
     try:
         # ICLimageフォルダのパスを構築
         iclimage_path = r"C:\Shinseikai\ICLData\ICLimage"
