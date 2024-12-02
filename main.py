@@ -17,7 +17,8 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QInputDialog
 from config_manager import ConfigManager
 import shutil
-from desktop_move_files import get_prefix_from_path
+import Real_data_extractor
+import ICLSIZE_data_extractor
 
 
 class MainWindow(QMainWindow):
@@ -178,8 +179,22 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(self, "エラー", f"フォルダ操作中にエラーが発生しました: {str(e)}")
 
     def extract_data(self):
-        # データ抽出処理の実装
-        QMessageBox.information(self, "情報", "検査データを抽出します")
+        try:
+            Real_data_extractor.main()
+            ICLSIZE_data_extractor.main()
+            output_path = self.config_manager.config.get('Paths', 'output_path')
+            QMessageBox.information(
+                self,
+                "処理完了",
+                f"検査データの抽出が完了しました。\n保存先: {output_path}"
+            )
+
+        except Exception as e:
+            QMessageBox.critical(
+                self,
+                "エラー",
+                f"データ抽出中にエラーが発生しました: {str(e)}"
+            )
 
     def delete_images(self):
         # 画像削除処理の実装
