@@ -4,13 +4,6 @@ import configparser
 from datetime import datetime
 
 def cleanup_examination_images(config_path='config.ini'):
-    """
-    検査画像のバックアップを作成し、元のフォルダから画像を削除する関数
-    
-    Args:
-        config_path (str): 設定ファイルのパス
-    """
-    # 設定ファイルの読み込み
     config = configparser.ConfigParser()
     config.read(config_path)
     
