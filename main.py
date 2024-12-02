@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QInputDialog
+from PyQt6.QtWidgets import QProgressDialog
 from config_manager import ConfigManager
 import shutil
 import Real_data_extractor
@@ -178,10 +179,44 @@ class MainWindow(QMainWindow):
         except Exception as e:
             QMessageBox.critical(self, "エラー", f"フォルダ操作中にエラーが発生しました: {str(e)}")
 
+    from PyQt6.QtWidgets import QProgressDialog
+    from PyQt6.QtCore import Qt
+
+    from PyQt6.QtWidgets import QProgressDialog
+    from PyQt6.QtCore import Qt
+
     def extract_data(self):
         try:
+            progress = QProgressDialog("データを抽出中...", None, 0, 100, self)
+            progress.setWindowModality(Qt.WindowModality.WindowModal)
+            progress.setWindowTitle("処理中")
+            progress.setMinimumDuration(0)
+            progress.setAutoClose(True)
+            progress.setAutoReset(True)
+            progress.setCancelButton(None)
+
+            # Real_dataの抽出
+            progress.setLabelText("Real_dataを抽出中...")
+            progress.setValue(25)
+            if progress.wasCanceled():
+                return
             Real_data_extractor.main()
+
+            # 進捗を50%に更新
+            progress.setValue(50)
+            if progress.wasCanceled():
+                return
+
+            # ICLSIZE_dataの抽出
+            progress.setLabelText("ICLSIZE_dataを抽出中...")
+            progress.setValue(75)
+            if progress.wasCanceled():
+                return
             ICLSIZE_data_extractor.main()
+
+            # 完了
+            progress.setValue(100)
+
             output_path = self.config_manager.config.get('Paths', 'output_path')
             QMessageBox.information(
                 self,
