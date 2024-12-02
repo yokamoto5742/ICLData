@@ -212,7 +212,6 @@ def main():
             df.to_csv(output_path, index=False, encoding='utf-8-sig')
             print(f'\n処理完了: 合計{len(right_measurements) + len(left_measurements)}件のファイルを処理しました')
             print(f'出力ファイル: {output_path}')
-            os.startfile(output_path)
         else:
             print('\nエラー: 処理可能な画像ファイルが見つかりませんでした')
 
