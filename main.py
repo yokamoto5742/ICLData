@@ -20,6 +20,7 @@ from config_manager import ConfigManager
 import shutil
 import Real_data_extractor
 import ICLSIZE_data_extractor
+import csv_data_importer
 
 def get_prefix_from_path(path):
     parts = os.path.normpath(path).split(os.sep)
@@ -72,14 +73,14 @@ class MainWindow(QMainWindow):
         h_layout.addWidget(self.open_folder_btn)
         layout.addLayout(h_layout)
 
-        # その他のボタンの作成
         self.extract_data_btn = QPushButton("検査データ抽出")
+        self.generate_order_btn = QPushButton("注文書発行")
         self.delete_images_btn = QPushButton("検査画像削除")
         self.restore_backup_btn = QPushButton("バックアップ復元")
         self.close_btn = QPushButton("閉じる")
 
-        # ボタンをレイアウトに追加
         layout.addWidget(self.extract_data_btn)
+        layout.addWidget(self.generate_order_btn)
 
         h_layout2 = QHBoxLayout()
         h_layout2.addWidget(self.delete_images_btn)
@@ -98,10 +99,10 @@ class MainWindow(QMainWindow):
         self.right_iclsize_btn.clicked.connect(lambda: self.import_images('Right_ICLSIZE'))
         self.left_iclsize_btn.clicked.connect(lambda: self.import_images('Left_ICLSIZE'))
 
-        # その他のボタン
         self.return_desktop_btn.clicked.connect(self.return_to_desktop)
         self.open_folder_btn.clicked.connect(self.open_image_folder)
         self.extract_data_btn.clicked.connect(self.extract_data)
+        self.generate_order_btn.clicked.connect(self.generate_order_form)
         self.delete_images_btn.clicked.connect(self.delete_images)
         self.restore_backup_btn.clicked.connect(self.restore_backup)
         self.close_btn.clicked.connect(self.close_application)
@@ -232,6 +233,28 @@ class MainWindow(QMainWindow):
                 self,
                 "エラー",
                 f"データ抽出中にエラーが発生しました: {str(e)}"
+            )
+
+    def generate_order_form(self):
+        try:
+            result = csv_data_importer.import_data()
+            if result:
+                QMessageBox.information(
+                    self,
+                    "完了",
+                    "注文書ファイルを作成しました"
+                )
+            else:
+                QMessageBox.warning(
+                    self,
+                    "警告",
+                    "注文書作成中にエラーが発生しました。"
+                )
+        except Exception as e:
+            QMessageBox.critical(
+                self,
+                "エラー",
+                f"注文書作成中にエラーが発生しました: {str(e)}"
             )
 
     def delete_images(self):
