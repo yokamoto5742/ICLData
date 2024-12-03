@@ -22,6 +22,9 @@ import Real_data_extractor
 import ICLSIZE_data_extractor
 import csv_data_importer
 
+VERSION = "1.0.0"
+LAST_UPDATED = "2024/12/03"
+
 def get_prefix_from_path(path):
     parts = os.path.normpath(path).split(os.sep)
     return f"{parts[-2]}_{parts[-1]}_"
@@ -33,8 +36,7 @@ class MainWindow(QMainWindow):
         self.init_ui()
 
     def init_ui(self):
-        # メインウィンドウの設定
-        self.setWindowTitle("ICLData v1.0.0")
+        self.setWindowTitle(f"ICLData v{VERSION}")
         self.setFixedSize(400, 300)
 
         # メインウィジェットとレイアウトの設定
