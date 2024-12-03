@@ -194,6 +194,12 @@ class MainWindow(QMainWindow):
             progress.setAutoReset(True)
             progress.setCancelButton(None)
 
+            # デバッグ用ディレクトリの作成
+            debug_dir = Path('processed')
+            if debug_dir.exists():
+                shutil.rmtree(debug_dir)
+            debug_dir.mkdir(exist_ok=True)
+
             # Real_dataの抽出
             progress.setLabelText("Real_dataを抽出中...")
             progress.setValue(25)
@@ -368,12 +374,16 @@ class MainWindow(QMainWindow):
 
     def close_application(self):
         try:
-            # 終了メッセージを表示
-            QMessageBox.information(
+            reply = QMessageBox.question(
                 self,
-                "終了",
-                "アプリケーションを終了します\n検査画像をバックアップします"
+                "確認",
+                "アプリケーションを終了します\n検査画像をバックアップしますか？",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No
             )
+
+            if reply != QMessageBox.StandardButton.Yes:
+                return False
 
             # バックアップパスの取得
             base_path = self.config_manager.config.get('Paths', 'output_path')
@@ -408,17 +418,38 @@ class MainWindow(QMainWindow):
                     # フォルダ内のJPEGファイルを処理
                     for file in os.listdir(path):
                         if file.lower().endswith(('.jpg', '.jpeg')):
-                            # ファイルをバックアップ
-                            src_file = os.path.join(path, file)
-                            dst_file = os.path.join(backup_subfolder, file)
-                            shutil.copy2(src_file, dst_file)
+                            try:
+                                # ファイルをバックアップ
+                                src_file = os.path.join(path, file)
+                                dst_file = os.path.join(backup_subfolder, file)
+                                shutil.copy2(src_file, dst_file)
 
-                            # 元のファイルを削除
-                            os.remove(src_file)
-        except Exception as e:
-            print(f"終了処理中にエラーが発生: {str(e)}")
-        finally:
+                                # 元のファイルを削除
+                                os.remove(src_file)
+                            except Exception as e:
+                                QMessageBox.warning(
+                                    self,
+                                    "警告",
+                                    f"ファイル処理中にエラーが発生しました: {str(e)}"
+                                )
+
+            # 完了メッセージを表示
+            QMessageBox.information(
+                self,
+                "完了",
+                "バックアップが完了しました"
+            )
+
             self.close()
+            return True
+
+        except Exception as e:
+            QMessageBox.critical(
+                self,
+                "エラー",
+                f"終了処理中にエラーが発生しました: {str(e)}"
+            )
+            return False
 
 def main():
     app = QApplication(sys.argv)
