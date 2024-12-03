@@ -74,7 +74,7 @@ class MainWindow(QMainWindow):
         layout.addLayout(h_layout)
 
         self.extract_data_btn = QPushButton("検査データ抽出")
-        self.generate_order_btn = QPushButton("注文書発行")
+        self.generate_order_btn = QPushButton("計算用ファイル作成")
         self.delete_images_btn = QPushButton("検査画像削除")
         self.restore_backup_btn = QPushButton("バックアップ復元")
         self.close_btn = QPushButton("閉じる")
@@ -242,19 +242,19 @@ class MainWindow(QMainWindow):
                 QMessageBox.information(
                     self,
                     "完了",
-                    "注文書ファイルを作成しました"
+                    "計算用ファイルファイルを作成しました"
                 )
             else:
                 QMessageBox.warning(
                     self,
                     "警告",
-                    "注文書作成中にエラーが発生しました。"
+                    "計算用ファイル作成中にエラーが発生しました。"
                 )
         except Exception as e:
             QMessageBox.critical(
                 self,
                 "エラー",
-                f"注文書作成中にエラーが発生しました: {str(e)}"
+                f"計算用ファイル作成中にエラーが発生しました: {str(e)}"
             )
 
     def delete_images(self):
