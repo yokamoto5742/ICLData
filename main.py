@@ -22,8 +22,8 @@ import Real_data_extractor
 import ICLSIZE_data_extractor
 import csv_data_importer
 
-VERSION = "0.0.3"
-LAST_UPDATED = "2024/12/03"
+VERSION = "0.0.4"
+LAST_UPDATED = "2024/12/04"
 
 def get_prefix_from_path(path):
     parts = os.path.normpath(path).split(os.sep)
@@ -244,7 +244,7 @@ class MainWindow(QMainWindow):
                 QMessageBox.information(
                     self,
                     "完了",
-                    "計算用ファイルファイルを作成しました"
+                    "計算用ファイルを作成しました"
                 )
             else:
                 QMessageBox.warning(
