@@ -8,9 +8,9 @@ def build_executable():
 
     subprocess.run([
         "pyinstaller",
-        "--name=TesseractLite",
+        "--name=ICLData",
         "--windowed",
-        "--icon=assets/TesseractLite.ico",
+        "--icon=assets/ICLData.ico",
         "--add-data", "config.ini:.",
         "main.py"
     ])
