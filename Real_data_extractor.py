@@ -82,7 +82,8 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
         processed_axis = preprocess_image(roi_axis)
 
         # デバッグ用の画像保存
-        debug_output_dir = Path('processed')
+        # デバッグ用の画像保存処理の部分を修正
+        debug_output_dir = Path(config.config.get('Paths', 'processed_path'))
         debug_output_dir.mkdir(exist_ok=True)
 
         cv2.imwrite(str(debug_output_dir / f'processed_{image_path_obj.stem}.jpg'),

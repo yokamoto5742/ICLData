@@ -194,8 +194,7 @@ class MainWindow(QMainWindow):
             progress.setAutoReset(True)
             progress.setCancelButton(None)
 
-            # デバッグ用ディレクトリの作成
-            debug_dir = Path('processed')
+            debug_dir = Path(self.config_manager.config.get('Paths', 'processed_path'))
             if debug_dir.exists():
                 shutil.rmtree(debug_dir)
             debug_dir.mkdir(exist_ok=True)
