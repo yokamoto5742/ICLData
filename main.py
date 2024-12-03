@@ -21,7 +21,9 @@ import shutil
 import Real_data_extractor
 import ICLSIZE_data_extractor
 
-
+def get_prefix_from_path(path):
+    parts = os.path.normpath(path).split(os.sep)
+    return f"{parts[-2]}_{parts[-1]}_"
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -118,13 +120,15 @@ class MainWindow(QMainWindow):
 
             # 画像ファイルを探して移動
             for filename in os.listdir(desktop_path):
-                if filename.lower().endswith(('.jpg', '.jpeg')) and filename.isdigit():
-                    source_file = os.path.join(desktop_path, filename)
-                    new_filename = prefix + filename
-                    destination_file = os.path.join(destination_path, new_filename)
+                if filename.lower().endswith(('.jpg', '.jpeg')):  # filenameの数字チェックを修正
+                    file_name_without_ext = os.path.splitext(filename)[0]
+                    if file_name_without_ext.isdigit():  # 拡張子を除いた部分が数字かチェック
+                        source_file = os.path.join(desktop_path, filename)
+                        new_filename = prefix + filename
+                        destination_file = os.path.join(destination_path, new_filename)
 
-                    shutil.move(source_file, destination_file)
-                    moved_files += 1
+                        shutil.move(source_file, destination_file)
+                        moved_files += 1
 
             QMessageBox.information(self, "完了", f"{moved_files}個のファイルを{folder_type}フォルダに移動しました")
         except Exception as e:
@@ -179,12 +183,6 @@ class MainWindow(QMainWindow):
 
         except Exception as e:
             QMessageBox.critical(self, "エラー", f"フォルダ操作中にエラーが発生しました: {str(e)}")
-
-    from PyQt6.QtWidgets import QProgressDialog
-    from PyQt6.QtCore import Qt
-
-    from PyQt6.QtWidgets import QProgressDialog
-    from PyQt6.QtCore import Qt
 
     def extract_data(self):
         try:
