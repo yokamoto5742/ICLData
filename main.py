@@ -22,7 +22,7 @@ import Real_data_extractor
 import ICLSIZE_data_extractor
 import csv_data_importer
 
-VERSION = "0.0.4"
+VERSION = "0.0.8"
 LAST_UPDATED = "2024/12/04"
 
 def get_prefix_from_path(path):
