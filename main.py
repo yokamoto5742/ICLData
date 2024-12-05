@@ -11,7 +11,8 @@ from PyQt6.QtWidgets import (
     QPushButton,
     QMessageBox,
     QFileDialog,
-    QLabel
+    QLabel,
+    QGroupBox,
 )
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QInputDialog
@@ -35,10 +36,11 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.config_manager = ConfigManager()
         self.init_ui()
+        self.connect_signals()
 
     def init_ui(self):
         self.setWindowTitle(f"ICLData v{VERSION}")
-        self.setFixedSize(500, 400)
+        self.setFixedSize(500, 700)  # ウィンドウサイズを大きく
 
         # メインウィジェットとレイアウトの設定
         main_widget = QWidget()
@@ -46,19 +48,41 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout()
         main_widget.setLayout(layout)
 
-        # タイトルラベル
-        title_label = QLabel("デスクトップの画像取り込み")
-        title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(title_label)
+        # セクション1: 画像取り込み
+        section1 = QGroupBox("デスクトップ上の画像取り込み")
+        section1_layout = QVBoxLayout()
 
         # グリッドレイアウトの作成（2x2グリッド）
         grid_layout = QGridLayout()
 
-        # 画像取り込みボタンの作成
-        self.right_real_btn = QPushButton("右眼Real")
-        self.left_real_btn = QPushButton("左眼Real")
-        self.right_iclsize_btn = QPushButton("右眼ICLSIZE")
-        self.left_iclsize_btn = QPushButton("左眼ICLSIZE")
+        # 画像取り込みボタンの作成と改善
+        self.right_real_btn = QPushButton("右眼 Real")
+        self.left_real_btn = QPushButton("左眼 Real")
+        self.right_iclsize_btn = QPushButton("右眼 ICLSIZE")
+        self.left_iclsize_btn = QPushButton("左眼 ICLSIZE")
+
+        # ボタンのスタイル改善
+        primary_button_style = """
+            QPushButton {
+                background-color: #1976D2;
+                color: white;
+                border: none;
+                padding: 8px;
+                border-radius: 4px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #1565C0;
+            }
+            QPushButton:pressed {
+                background-color: #0D47A1;
+            }
+        """
+
+        for btn in [self.right_real_btn, self.left_real_btn,
+                    self.right_iclsize_btn, self.left_iclsize_btn]:
+            btn.setStyleSheet(primary_button_style)
+            btn.setMinimumHeight(50)
 
         # グリッドにボタンを配置
         grid_layout.addWidget(self.right_real_btn, 0, 0)
@@ -66,52 +90,127 @@ class MainWindow(QMainWindow):
         grid_layout.addWidget(self.right_iclsize_btn, 1, 0)
         grid_layout.addWidget(self.left_iclsize_btn, 1, 1)
 
-        layout.addLayout(grid_layout)
+        section1_layout.addLayout(grid_layout)
+        section1.setLayout(section1_layout)
+        layout.addWidget(section1)
 
-        # 水平レイアウトの作成
-        h_layout = QHBoxLayout()
-        self.return_desktop_btn = QPushButton("デスクトップに戻す")
+        # セクション2: ファイル管理
+        section2 = QGroupBox("画像ファイル管理")
+        section2_layout = QHBoxLayout()
+
+        self.return_desktop_btn = QPushButton("画像をデスクトップに戻す")
         self.open_folder_btn = QPushButton("画像フォルダを開く")
-        h_layout.addWidget(self.return_desktop_btn)
-        h_layout.addWidget(self.open_folder_btn)
-        layout.addLayout(h_layout)
 
-        # 検査画像を開くボタンの追加
-        self.view_right_real_btn = QPushButton("右眼Real")
-        self.view_left_real_btn = QPushButton("左眼Real")
-        self.view_right_iclsize_btn = QPushButton("右眼ICLSIZE")
-        self.view_left_iclsize_btn = QPushButton("左眼ICLSIZE")
+        secondary_button_style = """
+            QPushButton {
+                background-color: #757575;
+                color: white;
+                border: none;
+                padding: 8px;
+                border-radius: 4px;
+            }
+            QPushButton:hover {
+                background-color: #616161;
+            }
+        """
 
-        # グリッドレイアウトの作成（2x2グリッド）
+        self.return_desktop_btn.setStyleSheet(secondary_button_style)
+        self.open_folder_btn.setStyleSheet(secondary_button_style)
+
+        section2_layout.addWidget(self.return_desktop_btn)
+        section2_layout.addWidget(self.open_folder_btn)
+        section2.setLayout(section2_layout)
+        layout.addWidget(section2)
+
+        # セクション3: データ処理
+        section3 = QGroupBox("データ処理")
+        section3_layout = QVBoxLayout()
+
+        success_button_style = """
+            QPushButton {
+                background-color: #2E7D32;
+                color: white;
+                border: none;
+                padding: 10px;
+                border-radius: 5px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #1B5E20;
+            }
+        """
+
+        self.extract_data_btn = QPushButton("検査データ抽出")
+        self.generate_order_btn = QPushButton("計算用ファイル作成")
+
+        self.extract_data_btn.setStyleSheet(success_button_style)
+        self.generate_order_btn.setStyleSheet(success_button_style)
+
+        section3_layout.addWidget(self.extract_data_btn)
+        section3_layout.addWidget(self.generate_order_btn)
+        section3.setLayout(section3_layout)
+        layout.addWidget(section3)
+
+        # セクション4: 画像表示
+        section4 = QGroupBox("検査画像の表示")
+        section4_layout = QVBoxLayout()
+
         view_grid_layout = QGridLayout()
+
+        self.view_right_real_btn = QPushButton("右眼 Real")
+        self.view_left_real_btn = QPushButton("左眼 Real")
+        self.view_right_iclsize_btn = QPushButton("右眼 ICLSIZE")
+        self.view_left_iclsize_btn = QPushButton("左眼 ICLSIZE")
+
+        for btn in [self.view_right_real_btn, self.view_left_real_btn,
+                    self.view_right_iclsize_btn, self.view_left_iclsize_btn]:
+            btn.setStyleSheet(primary_button_style)
+
         view_grid_layout.addWidget(self.view_right_real_btn, 0, 0)
         view_grid_layout.addWidget(self.view_left_real_btn, 0, 1)
         view_grid_layout.addWidget(self.view_right_iclsize_btn, 1, 0)
         view_grid_layout.addWidget(self.view_left_iclsize_btn, 1, 1)
 
-        view_label = QLabel("検査画像を開く")
-        view_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(view_label)
-        layout.addLayout(view_grid_layout)
+        section4_layout.addLayout(view_grid_layout)
+        section4.setLayout(section4_layout)
+        layout.addWidget(section4)
 
-        self.extract_data_btn = QPushButton("検査データ抽出")
-        self.generate_order_btn = QPushButton("計算用ファイル作成")
-        self.delete_images_btn = QPushButton("検査画像削除")
-        self.restore_backup_btn = QPushButton("バックアップ復元")
-        self.close_btn = QPushButton("閉じる")
-
-        layout.addWidget(self.extract_data_btn)
-        layout.addWidget(self.generate_order_btn)
+        # セクション5: システム管理
+        section5 = QGroupBox("システム管理")
+        section5_layout = QVBoxLayout()
 
         h_layout2 = QHBoxLayout()
+        self.delete_images_btn = QPushButton("検査画像削除")
+        self.restore_backup_btn = QPushButton("バックアップ復元")
+
+        self.delete_images_btn.setStyleSheet(secondary_button_style)
+        self.restore_backup_btn.setStyleSheet(secondary_button_style)
+
         h_layout2.addWidget(self.delete_images_btn)
         h_layout2.addWidget(self.restore_backup_btn)
-        layout.addLayout(h_layout2)
+        section5_layout.addLayout(h_layout2)
 
-        layout.addWidget(self.close_btn)
+        danger_button_style = """
+            QPushButton {
+                background-color: #C62828;
+                color: white;
+                border: none;
+                padding: 10px;
+                border-radius: 4px;
+                font-weight: bold;
+                margin-top: 5px;
+            }
+            QPushButton:hover {
+                background-color: #B71C1C;
+            }
+        """
 
-        # シグナルとスロットの接続
-        self.connect_signals()
+        self.close_btn = QPushButton("アプリケーションを終了")
+        self.close_btn.setStyleSheet(danger_button_style)
+        section5_layout.addWidget(self.close_btn)
+
+        section5.setLayout(section5_layout)
+        layout.addWidget(section5)
 
     def connect_signals(self):
         # 画像取り込みボタン
