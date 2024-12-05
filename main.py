@@ -24,8 +24,8 @@ import ICLSIZE_data_extractor
 import csv_data_importer
 import ImageViewer
 
-VERSION = "0.0.8"
-LAST_UPDATED = "2024/12/04"
+VERSION = "1.0.1"
+LAST_UPDATED = "2024/12/05"
 
 def get_prefix_from_path(path):
     parts = os.path.normpath(path).split(os.sep)
