@@ -45,7 +45,8 @@ def extract_measurement_region(image: np.ndarray, config: ConfigManager) -> Tupl
 
 def preprocess_image(roi: np.ndarray) -> np.ndarray:
     gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
-    _, binary = cv2.threshold(gray, 200, 255, cv2.THRESH_BINARY)
+    # 二値化処理（大津の方法）
+    _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     return binary
 
 

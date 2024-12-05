@@ -1,3 +1,5 @@
+from os import startfile
+
 import cv2
 import os
 import numpy as np
@@ -33,7 +35,8 @@ def extract_measurement_region(image: np.ndarray, config: ConfigManager) -> np.n
 
 def preprocess_image(roi: np.ndarray) -> np.ndarray:
     gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
-    _, binary = cv2.threshold(gray, 200, 255, cv2.THRESH_BINARY)
+    # 二値化処理（大津の方法）
+    _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     return binary
 
 
@@ -212,6 +215,8 @@ def main():
             df.to_csv(output_path, index=False, encoding='utf-8-sig')
             print(f'\n処理完了: 合計{len(right_measurements) + len(left_measurements)}件のファイルを処理しました')
             print(f'出力ファイル: {output_path}')
+            # デバッグ用
+            startfile(output_path)
         else:
             print('\nエラー: 処理可能な画像ファイルが見つかりませんでした')
 
