@@ -21,6 +21,7 @@ import shutil
 import Real_data_extractor
 import ICLSIZE_data_extractor
 import csv_data_importer
+import ImageViewer
 
 VERSION = "0.0.8"
 LAST_UPDATED = "2024/12/04"
@@ -37,7 +38,7 @@ class MainWindow(QMainWindow):
 
     def init_ui(self):
         self.setWindowTitle(f"ICLData v{VERSION}")
-        self.setFixedSize(400, 300)
+        self.setFixedSize(500, 400)
 
         # メインウィジェットとレイアウトの設定
         main_widget = QWidget()
@@ -75,6 +76,24 @@ class MainWindow(QMainWindow):
         h_layout.addWidget(self.open_folder_btn)
         layout.addLayout(h_layout)
 
+        # 検査画像を開くボタンの追加
+        self.view_right_real_btn = QPushButton("右眼Real")
+        self.view_left_real_btn = QPushButton("左眼Real")
+        self.view_right_iclsize_btn = QPushButton("右眼ICLSIZE")
+        self.view_left_iclsize_btn = QPushButton("左眼ICLSIZE")
+
+        # グリッドレイアウトの作成（2x2グリッド）
+        view_grid_layout = QGridLayout()
+        view_grid_layout.addWidget(self.view_right_real_btn, 0, 0)
+        view_grid_layout.addWidget(self.view_left_real_btn, 0, 1)
+        view_grid_layout.addWidget(self.view_right_iclsize_btn, 1, 0)
+        view_grid_layout.addWidget(self.view_left_iclsize_btn, 1, 1)
+
+        view_label = QLabel("検査画像を開く")
+        view_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(view_label)
+        layout.addLayout(view_grid_layout)
+
         self.extract_data_btn = QPushButton("検査データ抽出")
         self.generate_order_btn = QPushButton("計算用ファイル作成")
         self.delete_images_btn = QPushButton("検査画像削除")
@@ -105,6 +124,10 @@ class MainWindow(QMainWindow):
         self.open_folder_btn.clicked.connect(self.open_image_folder)
         self.extract_data_btn.clicked.connect(self.extract_data)
         self.generate_order_btn.clicked.connect(self.generate_order_form)
+        self.view_right_real_btn.clicked.connect(lambda: self.view_images('Right_Real'))
+        self.view_left_real_btn.clicked.connect(lambda: self.view_images('Left_Real'))
+        self.view_right_iclsize_btn.clicked.connect(lambda: self.view_images('Right_ICLSIZE'))
+        self.view_left_iclsize_btn.clicked.connect(lambda: self.view_images('Left_ICLSIZE'))
         self.delete_images_btn.clicked.connect(self.delete_images)
         self.restore_backup_btn.clicked.connect(self.restore_backup)
         self.close_btn.clicked.connect(self.close_application)
@@ -258,6 +281,24 @@ class MainWindow(QMainWindow):
                 "エラー",
                 f"計算用ファイル作成中にエラーが発生しました: {str(e)}"
             )
+
+    def view_images(self, folder_type):
+        """指定されたフォルダタイプの画像を表示する"""
+        try:
+            # 設定からパスを取得
+            image_path = self.config_manager.config.get('Paths', f'{folder_type}_path')
+
+            if not os.path.exists(image_path):
+                QMessageBox.warning(self, "エラー", f"画像フォルダが存在しません: {image_path}")
+                return
+
+            # 画像ビューアーを起動
+            self.viewer = ImageViewer.ImageViewer()  # インスタンスをself.viewerとして保持
+            self.viewer.show()
+            self.viewer.load_images(image_path)
+
+        except Exception as e:
+            QMessageBox.critical(self, "エラー", f"画像の表示中にエラーが発生しました: {str(e)}")
 
     def delete_images(self):
         try:
