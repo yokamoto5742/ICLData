@@ -2,16 +2,17 @@ import configparser
 import os
 import sys
 from pathlib import Path
-from typing import Final, List, Tuple, Optional
-
+from typing import Final
 
 def get_config_path() -> Path:
-    base_path: Path = Path(sys._MEIPASS if getattr(sys, 'frozen', False) else os.path.dirname(__file__))
+    # 実行ファイルのディレクトリを取得
+    if getattr(sys, 'frozen', False):
+        base_path = Path(sys._MEIPASS)
+    else:
+        base_path = Path(os.path.dirname(os.path.abspath(__file__)))
     return base_path / 'config.ini'
 
-
 CONFIG_PATH: Final[Path] = get_config_path()
-
 
 class ConfigManager:
     def __init__(self, config_file: Path | str = CONFIG_PATH) -> None:
@@ -21,7 +22,7 @@ class ConfigManager:
 
     def load_config(self) -> None:
         if not self.config_file.exists():
-            return
+            raise FileNotFoundError(f"Config file not found: {self.config_file}")
 
         try:
             self.config.read(self.config_file, encoding='utf-8')
@@ -30,14 +31,14 @@ class ConfigManager:
                 content: str = self.config_file.read_bytes().decode('cp932')
                 self.config.read_string(content)
             except (UnicodeDecodeError, OSError) as e:
-                raise ConfigError(f"Failed to load config: {e}") from e
+                raise OSError(f"Failed to load config: {e}") from e
 
     def save_config(self) -> None:
         try:
             with open(self.config_file, 'w', encoding='utf-8') as configfile:
                 self.config.write(configfile)
         except (IOError, OSError) as e:
-            raise ConfigError(f"Failed to save config: {e}") from e
+            raise OSError(f"Failed to load config: {e}") from e
 
     def get_tesseract_path(self) -> str:
         return self.config.get('Paths', 'tesseract_path', 
