@@ -1,23 +1,20 @@
 import os
 import pandas as pd
-import configparser
+from config_manager import ConfigManager
 from pathlib import Path
 from openpyxl import load_workbook
 from datetime import datetime
-import shutil
 import subprocess
 
 
 def import_data():
-
-    config = configparser.ConfigParser()
-    config.read('config.ini')
-
-    output_path = config['Paths']['output_path']
-
-    excel_file = os.path.join(output_path, 'IPCL検査データ注文書.xlsm')
-
     try:
+        config_manager = ConfigManager()
+        config_manager.load_config()
+
+        output_path = config_manager.config['Paths']['output_path']
+        excel_file = os.path.join(output_path, 'IPCL検査データ注文書.xlsm')
+
         workbook = load_workbook(filename=excel_file, keep_vba=True)
         worksheet = workbook['転記データ']
 
@@ -46,9 +43,7 @@ def import_data():
         workbook.active = workbook['基本情報']
 
         downloads_path = os.path.join(os.path.expanduser('~'), 'Downloads')
-
         current_date = datetime.now().strftime('%y%m%d')
-
         new_filename = f'IPCL検査データ注文書{current_date}.xlsm'
         new_filepath = os.path.join(downloads_path, new_filename)
 

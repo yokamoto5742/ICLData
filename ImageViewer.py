@@ -1,23 +1,23 @@
 import os
-import configparser
 import glob
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QLabel, QScrollArea,
                              QSizePolicy, QMessageBox, QPushButton, QVBoxLayout,
                              QHBoxLayout, QWidget)
 from PyQt6.QtGui import QPixmap, QImage, QImageReader, QKeyEvent, QShortcut
 from PyQt6.QtCore import Qt, QSize
+from config_manager import ConfigManager
 
 
 def read_config():
     """設定ファイルを読み込む"""
-    config = configparser.ConfigParser()
-    config.read('config.ini')
+    config_manager = ConfigManager()
+    config_manager.load_config()
     return {
-        'image_path': config['Paths']['Right_ICLSIZE_path'],
-        'window_width': config.getint('ImageViewer', 'window_width', fallback=1200),
-        'window_height': config.getint('ImageViewer', 'window_height', fallback=1000),
-        'window_x': config.getint('ImageViewer', 'window_x', fallback=0),
-        'window_y': config.getint('ImageViewer', 'window_y', fallback=0)
+        'image_path': config_manager.config['Paths']['Right_ICLSIZE_path'],
+        'window_width': config_manager.config.getint('ImageViewer', 'window_width', fallback=1200),
+        'window_height': config_manager.config.getint('ImageViewer', 'window_height', fallback=1000),
+        'window_x': config_manager.config.getint('ImageViewer', 'window_x', fallback=0),
+        'window_y': config_manager.config.getint('ImageViewer', 'window_y', fallback=0)
     }
 
 
