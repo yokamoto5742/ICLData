@@ -34,7 +34,14 @@ def extract_measurement_region(image: np.ndarray, config: ConfigManager) -> np.n
 
 
 def preprocess_image(roi: np.ndarray) -> np.ndarray:
-    gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+    scale_factor = 2
+    height, width = roi.shape[:2]
+    enlarged = cv2.resize(roi, (width * scale_factor, height * scale_factor),
+                          interpolation=cv2.INTER_CUBIC)
+
+    # グレースケール変換
+    gray = cv2.cvtColor(enlarged, cv2.COLOR_BGR2GRAY)
+
     # 二値化処理（大津の方法）
     _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     return binary
@@ -75,7 +82,7 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
         debug_output.parent.mkdir(exist_ok=True)
         cv2.imwrite(str(debug_output), processed_roi)
 
-        custom_config = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789.'
+        custom_config = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789-ー.'
         text = pytesseract.image_to_string(processed_roi, config=custom_config)
 
         numbers = []

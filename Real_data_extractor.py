@@ -44,7 +44,14 @@ def extract_measurement_region(image: np.ndarray, config: ConfigManager) -> Tupl
     return roi_measurements, roi_axis
 
 def preprocess_image(roi: np.ndarray) -> np.ndarray:
-    gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+    scale_factor = 2
+    height, width = roi.shape[:2]
+    enlarged = cv2.resize(roi, (width * scale_factor, height * scale_factor),
+                          interpolation=cv2.INTER_CUBIC)
+
+    # グレースケール変換
+    gray = cv2.cvtColor(enlarged, cv2.COLOR_BGR2GRAY)
+
     # 二値化処理（大津の方法）
     _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     return binary
@@ -92,7 +99,7 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
         cv2.imwrite(str(debug_output_dir / f'processed_axis_{image_path_obj.stem}.jpg'), processed_axis)
 
         # 通常の測定値の抽出
-        custom_config = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789.'
+        custom_config = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789-ー.'
         text_measurements = pytesseract.image_to_string(processed_measurements, config=custom_config)
 
         # Axis値の抽出
