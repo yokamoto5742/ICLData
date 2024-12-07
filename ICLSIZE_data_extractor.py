@@ -81,13 +81,12 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
         debug_output = Path(config.config.get('Paths', 'processed_path')) / f'processed_{image_path_obj.stem}.jpg'
         debug_output.parent.mkdir(exist_ok=True)
         cv2.imwrite(str(debug_output), processed_roi)
-
-        custom_config = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789-ー.'
+        custom_config = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789-−ー.'
         text = pytesseract.image_to_string(processed_roi, config=custom_config)
 
         numbers = []
         for line in text.split('\n'):
-            clean_line = ''.join(filter(lambda x: x.isdigit() or x == '.', line.strip()))
+            clean_line = ''.join(filter(lambda x: x.isdigit() or x in ['.', '-', '−', 'ー'], line.strip()))
             if clean_line:
                 try:
                     num = float(clean_line)
