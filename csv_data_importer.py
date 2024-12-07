@@ -43,7 +43,7 @@ def import_data():
         workbook.active = workbook['基本情報']
 
         downloads_path = os.path.join(os.path.expanduser('~'), 'Downloads')
-        current_date = datetime.now().strftime('%y%m%d')
+        current_date = datetime.now().strftime('%y%m%d%H%M')
         new_filename = f'IPCL検査データ注文書{current_date}.xlsm'
         new_filepath = os.path.join(downloads_path, new_filename)
 
