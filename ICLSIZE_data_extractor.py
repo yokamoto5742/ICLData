@@ -1,11 +1,8 @@
-from os import startfile
-
 import cv2
-import os
 import numpy as np
 import pandas as pd
 import pytesseract
-from typing import Dict, List, Tuple, Optional
+from typing import Dict, List, Optional
 from pathlib import Path
 from config_manager import ConfigManager
 import logging
@@ -48,7 +45,6 @@ def preprocess_image(roi: np.ndarray) -> np.ndarray:
 
 
 def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) -> Dict[str, Optional[str]]:
-    # 測定値の初期化
     measurements = {
         'ファイル名': Path(image_path).name,
         '検査眼': eye_side,
@@ -81,16 +77,24 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
         debug_output = Path(config.config.get('Paths', 'processed_path')) / f'processed_{image_path_obj.stem}.jpg'
         debug_output.parent.mkdir(exist_ok=True)
         cv2.imwrite(str(debug_output), processed_roi)
-        custom_config = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789-−ー.'
+        custom_config = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789-−‐‑‒–—―ーｰ.'
         text = pytesseract.image_to_string(processed_roi, config=custom_config)
 
         numbers = []
         for line in text.split('\n'):
-            clean_line = ''.join(filter(lambda x: x.isdigit() or x in ['.', '-', '−', 'ー'], line.strip()))
+            # 様々な種類のハイフンを通常の'-'に統一
+            normalized_line = line.strip()
+            for hyphen in ['−', '‐', '‑', '‒', '–', '—', '―', 'ー', 'ｰ']:
+                normalized_line = normalized_line.replace(hyphen, '-')
+
+            clean_line = ''.join(filter(lambda x: x.isdigit() or x in ['.', '-'], normalized_line))
             if clean_line:
                 try:
-                    num = float(clean_line)
-                    numbers.append(str(num))
+                    if clean_line.startswith('-'):
+                        num = -float(clean_line[1:])
+                    else:
+                        num = float(clean_line)
+                    numbers.append(num)  # 数値として保存
                 except ValueError:
                     continue
 
@@ -98,6 +102,8 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
         for i, label in enumerate(measure_items):
             if i < len(numbers):
                 measurements[label] = numbers[i]
+
+        logging.info(f"Extracted measurements: {measurements}")
 
     except Exception as e:
         logging.error(f"測定値抽出中にエラーが発生: {str(e)}")
@@ -120,10 +126,12 @@ def process_directory(directory_path: str, eye_side: str, config: ConfigManager)
             try:
                 print(f"\n処理中 ({eye_side}): {file_path.name}")
                 measurements = extract_measurements(str(file_path), eye_side, config)
+                if not any(measurements.get(key) for key in ['CCT', 'WTW', 'ACW', 'CLR', 'ATA', 'ACD']):
+                    logging.warning(f"測定値が取得できませんでした: {file_path.name}")
                 measurements_list.append(measurements)
                 print_measurements(measurements)
             except Exception as e:
-                logging.error(f'エラー ({eye_side} - {file_path.name}): {str(e)}')
+                logging.error(f'エラー ({eye_side} - {file_path.name}): {str(e)}', exc_info=True)
 
     return measurements_list
 
@@ -168,36 +176,61 @@ def create_separated_dataframe(right_measurements: List[Dict], left_measurements
         'ACD': 'mm',
     }
 
-    # 右眼データの処理
-    right_df = pd.DataFrame(right_measurements)
-    if not right_df.empty:
-        right_df = right_df[common_columns + measure_columns]
-    else:
-        right_df = pd.DataFrame(columns=common_columns + measure_columns)
+    # データ型の定義
+    dtypes = {
+        'ファイル名': str,
+        '検査眼': str,
+        '検査日': str,
+        'CCT': float,
+        'WTW': float,
+        'ACW': float,
+        'CLR': float,
+        'ATA': float,
+        'ACD': float
+    }
 
-    # 左眼データの処理
-    left_df = pd.DataFrame(left_measurements)
-    if not left_df.empty:
-        left_df = left_df[common_columns + measure_columns]
-    else:
-        left_df = pd.DataFrame(columns=common_columns + measure_columns)
+    try:
+        # 右眼データの処理
+        right_df = pd.DataFrame(right_measurements)
+        if not right_df.empty:
+            right_df = right_df[common_columns + measure_columns]
+            # データ型の変換
+            for col, dtype in dtypes.items():
+                if col in right_df.columns:
+                    right_df[col] = pd.to_numeric(right_df[col], errors='coerce') if dtype == float else right_df[
+                        col].astype(dtype)
 
-    # 列名に単位を追加
-    column_rename = {}
-    for col in measure_columns:
-        if col in units:
-            column_rename[col] = f"{col} ({units[col]})"
+        # 左眼データの処理
+        left_df = pd.DataFrame(left_measurements)
+        if not left_df.empty:
+            left_df = left_df[common_columns + measure_columns]
+            # データ型の変換
+            for col, dtype in dtypes.items():
+                if col in left_df.columns:
+                    left_df[col] = pd.to_numeric(left_df[col], errors='coerce') if dtype == float else left_df[
+                        col].astype(dtype)
 
-    right_df = right_df.rename(columns=column_rename)
-    left_df = left_df.rename(columns=column_rename)
+        # 列名に単位を追加
+        column_rename = {}
+        for col in measure_columns:
+            if col in units:
+                column_rename[col] = f"{col} ({units[col]})"
 
-    # データの結合
-    combined_df = pd.concat([
-        right_df,
-        left_df
-    ], ignore_index=True)
+        right_df = right_df.rename(columns=column_rename)
+        left_df = left_df.rename(columns=column_rename)
 
-    return combined_df
+        # データの結合
+        combined_df = pd.concat([right_df, left_df], ignore_index=True)
+
+        logging.info(f"Combined DataFrame shape: {combined_df.shape}")
+        logging.info(f"Combined DataFrame columns: {combined_df.columns}")
+        logging.info(f"Sample of combined DataFrame:\n{combined_df.head()}")
+
+        return combined_df
+
+    except Exception as e:
+        logging.error(f"データフレーム作成中にエラーが発生: {str(e)}")
+        return pd.DataFrame(columns=common_columns + measure_columns)
 
 
 def main():
@@ -218,14 +251,27 @@ def main():
 
         if right_measurements or left_measurements:
             df = create_separated_dataframe(right_measurements, left_measurements)
-            df.to_csv(output_path, index=False, encoding='utf-8-sig')
-            print(f'\n処理完了: 合計{len(right_measurements) + len(left_measurements)}件のファイルを処理しました')
-            print(f'出力ファイル: {output_path}')
+
+            if not df.empty:
+                # CSVファイルのディレクトリが存在することを確認
+                output_dir = Path(output_path).parent
+                output_dir.mkdir(parents=True, exist_ok=True)
+
+                # CSVファイルへの出力
+                df.to_csv(output_path, index=False, encoding='utf-8-sig')
+                logging.info(f'CSVファイルを出力しました: {output_path}')
+                print(f'\n処理完了: 合計{len(right_measurements) + len(left_measurements)}件のファイルを処理しました')
+                print(f'出力ファイル: {output_path}')
+            else:
+                logging.warning('データフレームが空のため、CSVファイルは作成されませんでした')
+                print('警告: データが見つかりませんでした')
         else:
+            logging.warning('処理可能な画像ファイルが見つかりませんでした')
             print('\nエラー: 処理可能な画像ファイルが見つかりませんでした')
 
     except Exception as e:
         logging.error(f'エラーが発生しました: {str(e)}')
+        print(f'エラー: {str(e)}')
 
 
 if __name__ == '__main__':
