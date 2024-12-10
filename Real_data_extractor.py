@@ -65,7 +65,7 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
         'Ks': None,
         'Kf': None,
         'CYL': None,
-        'Axis': None,  # 新しく追加
+        'Axis': None,
         'AvgK': None,
         'AA': None,
         'ACCP': None
@@ -89,8 +89,6 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
         processed_measurements = preprocess_image(roi_measurements)
         processed_axis = preprocess_image(roi_axis)
 
-        # デバッグ用の画像保存
-        # デバッグ用の画像保存処理の部分を修正
         debug_output_dir = Path(config.config.get('Paths', 'processed_path'))
         debug_output_dir.mkdir(exist_ok=True)
 
@@ -98,8 +96,7 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
                     processed_measurements)
         cv2.imwrite(str(debug_output_dir / f'processed_axis_{image_path_obj.stem}.jpg'), processed_axis)
 
-        # 通常の測定値の抽出
-        custom_config = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789-ー.'
+        custom_config = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789.'
         text_measurements = pytesseract.image_to_string(processed_measurements, config=custom_config)
 
         # Axis値の抽出
@@ -146,7 +143,7 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
     return measurements
 
 def process_directory(directory_path: str, eye_side: str, config: ConfigManager) -> List[Dict[str, Optional[str]]]:
-    extensions = ('.jpg', '.jpeg', '.JPG', '.JPEG')
+    extensions = ('.jpg', '.jpeg')
     measurements_list = []
 
     directory = Path(directory_path)
