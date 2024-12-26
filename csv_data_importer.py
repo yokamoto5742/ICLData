@@ -22,7 +22,17 @@ def import_data():
         iclsize_file = os.path.join(output_path, 'ICLSIZE_data.csv')
         if os.path.exists(iclsize_file):
             iclsize_df = pd.read_csv(iclsize_file, header=0, parse_dates=['検査日'])
-            for i, row in enumerate(iclsize_df.iloc[0:18, 0:9].values, 2):
+            # 右眼データ (A2-A10)
+            right_df = iclsize_df[iclsize_df['検査眼'] == 'R']
+            for i, row in enumerate(right_df.iloc[0:9, 0:9].values, 2):
+                for j, value in enumerate(row, 1):
+                    if isinstance(value, pd.Timestamp):
+                        worksheet.cell(row=i, column=j, value=value.to_pydatetime())
+                    else:
+                        worksheet.cell(row=i, column=j, value=value)
+            # 左眼データ (A11-A19)
+            left_df = iclsize_df[iclsize_df['検査眼'] == 'L']
+            for i, row in enumerate(left_df.iloc[0:9, 0:9].values, 11):
                 for j, value in enumerate(row, 1):
                     if isinstance(value, pd.Timestamp):
                         worksheet.cell(row=i, column=j, value=value.to_pydatetime())
@@ -33,7 +43,18 @@ def import_data():
         real_file = os.path.join(output_path, 'Real_data.csv')
         if os.path.exists(real_file):
             real_df = pd.read_csv(real_file, header=0, parse_dates=['検査日'])
-            for i, row in enumerate(real_df.iloc[0:8, 0:11].values, 22):
+            # 右眼データ (A22-A25)
+            right_df = real_df[real_df['検査眼'] == 'R']
+            for i, row in enumerate(right_df.iloc[0:4, 0:11].values, 22):
+                for j, value in enumerate(row, 1):
+                    if isinstance(value, pd.Timestamp):
+                        worksheet.cell(row=i, column=j, value=value.to_pydatetime())
+                    else:
+                        worksheet.cell(row=i, column=j, value=value)
+
+            # 左眼データ (A26-A29)
+            left_df = real_df[real_df['検査眼'] == 'L']
+            for i, row in enumerate(left_df.iloc[0:4, 0:11].values, 26):
                 for j, value in enumerate(row, 1):
                     if isinstance(value, pd.Timestamp):
                         worksheet.cell(row=i, column=j, value=value.to_pydatetime())
