@@ -7,6 +7,15 @@ from datetime import datetime
 import subprocess
 
 
+def write_data_to_worksheet(df, worksheet, eye_type, start_row, num_rows, num_cols):
+    filtered_df = df[df['検査眼'] == eye_type]
+    for i, row in enumerate(filtered_df.iloc[0:num_rows, 0:num_cols].values, start_row):
+        for j, value in enumerate(row, 1):
+            if isinstance(value, pd.Timestamp):
+                worksheet.cell(row=i, column=j, value=value.to_pydatetime())
+            else:
+                worksheet.cell(row=i, column=j, value=value)
+
 def import_data():
     try:
         config_manager = ConfigManager()
@@ -18,48 +27,21 @@ def import_data():
         workbook = load_workbook(filename=excel_file, keep_vba=True)
         worksheet = workbook['転記データ']
 
-        # ICLSIZE_data.csvの処理
         iclsize_file = os.path.join(output_path, 'ICLSIZE_data.csv')
         if os.path.exists(iclsize_file):
             iclsize_df = pd.read_csv(iclsize_file, header=0, parse_dates=['検査日'])
             # 右眼データ (A2-A10)
-            right_df = iclsize_df[iclsize_df['検査眼'] == 'R']
-            for i, row in enumerate(right_df.iloc[0:9, 0:9].values, 2):
-                for j, value in enumerate(row, 1):
-                    if isinstance(value, pd.Timestamp):
-                        worksheet.cell(row=i, column=j, value=value.to_pydatetime())
-                    else:
-                        worksheet.cell(row=i, column=j, value=value)
+            write_data_to_worksheet(iclsize_df, worksheet, 'R', 2, 9, 9)
             # 左眼データ (A11-A19)
-            left_df = iclsize_df[iclsize_df['検査眼'] == 'L']
-            for i, row in enumerate(left_df.iloc[0:9, 0:9].values, 11):
-                for j, value in enumerate(row, 1):
-                    if isinstance(value, pd.Timestamp):
-                        worksheet.cell(row=i, column=j, value=value.to_pydatetime())
-                    else:
-                        worksheet.cell(row=i, column=j, value=value)
+            write_data_to_worksheet(iclsize_df, worksheet, 'L', 11, 9, 9)
 
-        # Real_data.csvの処理
         real_file = os.path.join(output_path, 'Real_data.csv')
         if os.path.exists(real_file):
             real_df = pd.read_csv(real_file, header=0, parse_dates=['検査日'])
             # 右眼データ (A22-A25)
-            right_df = real_df[real_df['検査眼'] == 'R']
-            for i, row in enumerate(right_df.iloc[0:4, 0:11].values, 22):
-                for j, value in enumerate(row, 1):
-                    if isinstance(value, pd.Timestamp):
-                        worksheet.cell(row=i, column=j, value=value.to_pydatetime())
-                    else:
-                        worksheet.cell(row=i, column=j, value=value)
-
+            write_data_to_worksheet(real_df, worksheet, 'R', 22, 4, 11)
             # 左眼データ (A26-A29)
-            left_df = real_df[real_df['検査眼'] == 'L']
-            for i, row in enumerate(left_df.iloc[0:4, 0:11].values, 26):
-                for j, value in enumerate(row, 1):
-                    if isinstance(value, pd.Timestamp):
-                        worksheet.cell(row=i, column=j, value=value.to_pydatetime())
-                    else:
-                        worksheet.cell(row=i, column=j, value=value)
+            write_data_to_worksheet(real_df, worksheet, 'L', 26, 4, 11)
 
         workbook.active = workbook['基本情報']
 
