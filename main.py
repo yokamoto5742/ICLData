@@ -399,6 +399,121 @@ class MainWindow(QMainWindow):
         except Exception as e:
             QMessageBox.critical(self, "エラー", f"画像の表示中にエラーが発生しました: {str(e)}")
 
+    def _get_backup_paths(self):
+        """バックアップに関連する全てのパスを取得します"""
+        base_path = self.config_manager.config.get('Paths', 'output_path')
+        backup_path = os.path.join(base_path, 'backup')
+
+        iclimage_paths = [
+            self.config_manager.config.get('Paths', 'Right_ICLSIZE_path'),
+            self.config_manager.config.get('Paths', 'Left_ICLSIZE_path'),
+            self.config_manager.config.get('Paths', 'Right_Real_path'),
+            self.config_manager.config.get('Paths', 'Left_Real_path'),
+        ]
+
+        return backup_path, iclimage_paths
+
+    def _create_backup_folder(self, backup_path):
+        """バックアップフォルダを作成します"""
+        if os.path.exists(backup_path):
+            shutil.rmtree(backup_path)
+        os.makedirs(backup_path)
+
+    def _get_backup_subfolder(self, backup_path, path):
+        """バックアップ用のサブフォルダパスを取得します"""
+        folder_name = os.path.basename(os.path.dirname(path))
+        subfolder_name = os.path.basename(path)
+        backup_subfolder = os.path.join(backup_path, folder_name, subfolder_name)
+        os.makedirs(backup_subfolder, exist_ok=True)
+        return backup_subfolder
+
+    def _backup_images(self, source_path, backup_subfolder, delete_source=False):
+        """画像ファイルのバックアップを実行します"""
+        copied_files = 0
+        for file in os.listdir(source_path):
+            if file.lower().endswith(('.jpg', '.jpeg')):
+                try:
+                    src_file = os.path.join(source_path, file)
+                    dst_file = os.path.join(backup_subfolder, file)
+                    shutil.copy2(src_file, dst_file)
+
+                    if delete_source:
+                        os.remove(src_file)
+
+                    copied_files += 1
+
+                except Exception as e:
+                    QMessageBox.warning(
+                        self,
+                        "警告",
+                        f"ファイル処理中にエラーが発生しました: {str(e)}"
+                    )
+
+        return copied_files
+
+    def perform_backup(self, delete_source=False):
+        """バックアップ処理を実行します"""
+        try:
+            backup_path, iclimage_paths = self._get_backup_paths()
+            self._create_backup_folder(backup_path)
+
+            total_copied = 0
+            for path in iclimage_paths:
+                if os.path.exists(path):
+                    backup_subfolder = self._get_backup_subfolder(backup_path, path)
+                    total_copied += self._backup_images(path, backup_subfolder, delete_source)
+
+            # processed フォルダ内の画像を削除
+            processed_path = self.config_manager.config.get('Paths', 'processed_path')
+            if os.path.exists(processed_path):
+                for file in os.listdir(processed_path):
+                    if file.lower().endswith(('.jpg', '.jpeg')):
+                        os.remove(os.path.join(processed_path, file))
+
+            return total_copied, backup_path
+
+        except Exception as e:
+            QMessageBox.critical(
+                self,
+                "エラー",
+                f"バックアップ処理中にエラーが発生しました: {str(e)}"
+            )
+            return 0, None
+
+    def restore_from_backup(self):
+        """バックアップから復元を実行します"""
+        try:
+            backup_path, iclimage_paths = self._get_backup_paths()
+
+            if not os.path.exists(backup_path):
+                return 0
+
+            restored_count = 0
+            for path in iclimage_paths:
+                if os.path.exists(path):
+                    folder_name = os.path.basename(os.path.dirname(path))
+                    subfolder_name = os.path.basename(path)
+                    backup_subfolder = os.path.join(backup_path, folder_name, subfolder_name)
+
+                    if os.path.exists(backup_subfolder):
+                        # 既存ファイルの削除
+                        for file in os.listdir(path):
+                            if file.lower().endswith(('.jpg', '.jpeg')):
+                                os.remove(os.path.join(path, file))
+
+                        # バックアップからの復元
+                        restored_count += self._backup_images(backup_subfolder, path)
+
+            return restored_count
+
+        except Exception as e:
+            QMessageBox.critical(
+                self,
+                "エラー",
+                f"復元処理中にエラーが発生しました: {str(e)}"
+            )
+            return 0
+
     def delete_images(self):
         try:
             reply = QMessageBox.question(
@@ -409,52 +524,14 @@ class MainWindow(QMainWindow):
             )
 
             if reply == QMessageBox.StandardButton.Yes:
-                # バックアップパスの取得
-                base_path = self.config_manager.config.get('Paths', 'output_path')
-                backup_path = os.path.join(base_path, 'backup')
+                total_copied, backup_path = self.perform_backup(delete_source=True)
 
-                # ICLimageフォルダのパスを取得
-                iclimage_paths = [
-                    self.config_manager.config.get('Paths', 'Right_ICLSIZE_path'),
-                    self.config_manager.config.get('Paths', 'Left_ICLSIZE_path'),
-                    self.config_manager.config.get('Paths', 'Right_Real_path'),
-                    self.config_manager.config.get('Paths', 'Left_Real_path')
-                ]
-
-                # バックアップフォルダが存在する場合は中身を削除
-                if os.path.exists(backup_path):
-                    shutil.rmtree(backup_path)
-
-                # バックアップフォルダを作成
-                os.makedirs(backup_path)
-
-                # 各ICLimageフォルダに対して処理を実行
-                for path in iclimage_paths:
-                    if os.path.exists(path):
-                        # フォルダ名を取得
-                        folder_name = os.path.basename(os.path.dirname(path))
-                        subfolder_name = os.path.basename(path)
-
-                        # バックアップ先のパスを作成
-                        backup_subfolder = os.path.join(backup_path, folder_name, subfolder_name)
-                        os.makedirs(backup_subfolder, exist_ok=True)
-
-                        # フォルダ内のJPEGファイルを処理
-                        for file in os.listdir(path):
-                            if file.lower().endswith(('.jpg', '.jpeg')):
-                                # ファイルをバックアップ
-                                src_file = os.path.join(path, file)
-                                dst_file = os.path.join(backup_subfolder, file)
-                                shutil.copy2(src_file, dst_file)
-
-                                # 元のファイルを削除
-                                os.remove(src_file)
-
-                QMessageBox.information(
-                    self,
-                    "完了",
-                    f"検査画像を削除し、バックアップを作成しました。\nバックアップ保存先: {backup_path}"
-                )
+                if total_copied > 0:
+                    QMessageBox.information(
+                        self,
+                        "完了",
+                        f"検査画像を削除し、バックアップを作成しました。\nバックアップ保存先: {backup_path}"
+                    )
 
         except Exception as e:
             QMessageBox.critical(
@@ -473,48 +550,7 @@ class MainWindow(QMainWindow):
             )
 
             if reply == QMessageBox.StandardButton.Yes:
-                # バックアップパスの取得
-                base_path = self.config_manager.config.get('Paths', 'output_path')
-                backup_path = os.path.join(base_path, 'backup')
-
-                if not os.path.exists(backup_path):
-                    QMessageBox.warning(
-                        self,
-                        "警告",
-                        "バックアップフォルダが見つかりません。"
-                    )
-                    return
-
-                # ICLimageフォルダのパスを取得
-                iclimage_paths = [
-                    self.config_manager.config.get('Paths', 'Right_ICLSIZE_path'),
-                    self.config_manager.config.get('Paths', 'Left_ICLSIZE_path'),
-                    self.config_manager.config.get('Paths', 'Right_Real_path'),
-                    self.config_manager.config.get('Paths', 'Left_Real_path')
-                ]
-
-                # 各ICLimageフォルダに対して処理を実行
-                restored_count = 0
-                for path in iclimage_paths:
-                    if os.path.exists(path):
-                        # バックアップフォルダのパスを構築
-                        folder_name = os.path.basename(os.path.dirname(path))
-                        subfolder_name = os.path.basename(path)
-                        backup_subfolder = os.path.join(backup_path, folder_name, subfolder_name)
-
-                        if os.path.exists(backup_subfolder):
-                            # フォルダ内の既存のJPEGファイルを削除
-                            for file in os.listdir(path):
-                                if file.lower().endswith(('.jpg', '.jpeg')):
-                                    os.remove(os.path.join(path, file))
-
-                            # バックアップからファイルを復元
-                            for file in os.listdir(backup_subfolder):
-                                if file.lower().endswith(('.jpg', '.jpeg')):
-                                    src_file = os.path.join(backup_subfolder, file)
-                                    dst_file = os.path.join(path, file)
-                                    shutil.copy2(src_file, dst_file)
-                                    restored_count += 1
+                restored_count = self.restore_from_backup()
 
                 if restored_count > 0:
                     QMessageBox.information(
@@ -546,63 +582,15 @@ class MainWindow(QMainWindow):
                 QMessageBox.StandardButton.No
             )
 
-            if reply != QMessageBox.StandardButton.Yes:
-                return False
+            if reply == QMessageBox.StandardButton.Yes:
+                total_copied, backup_path = self.perform_backup(delete_source=True)
 
-            # バックアップパスの取得
-            base_path = self.config_manager.config.get('Paths', 'output_path')
-            backup_path = os.path.join(base_path, 'backup')
-
-            # ICLimageフォルダのパスを取得
-            iclimage_paths = [
-                self.config_manager.config.get('Paths', 'Right_ICLSIZE_path'),
-                self.config_manager.config.get('Paths', 'Left_ICLSIZE_path'),
-                self.config_manager.config.get('Paths', 'Right_Real_path'),
-                self.config_manager.config.get('Paths', 'Left_Real_path')
-            ]
-
-            # バックアップフォルダが存在する場合は中身を削除
-            if os.path.exists(backup_path):
-                shutil.rmtree(backup_path)
-
-            # バックアップフォルダを作成
-            os.makedirs(backup_path)
-
-            # 各ICLimageフォルダに対して処理を実行
-            for path in iclimage_paths:
-                if os.path.exists(path):
-                    # フォルダ名を取得
-                    folder_name = os.path.basename(os.path.dirname(path))
-                    subfolder_name = os.path.basename(path)
-
-                    # バックアップ先のパスを作成
-                    backup_subfolder = os.path.join(backup_path, folder_name, subfolder_name)
-                    os.makedirs(backup_subfolder, exist_ok=True)
-
-                    # フォルダ内のJPEGファイルを処理
-                    for file in os.listdir(path):
-                        if file.lower().endswith(('.jpg', '.jpeg')):
-                            try:
-                                # ファイルをバックアップ
-                                src_file = os.path.join(path, file)
-                                dst_file = os.path.join(backup_subfolder, file)
-                                shutil.copy2(src_file, dst_file)
-
-                                # 元のファイルを削除
-                                os.remove(src_file)
-                            except Exception as e:
-                                QMessageBox.warning(
-                                    self,
-                                    "警告",
-                                    f"ファイル処理中にエラーが発生しました: {str(e)}"
-                                )
-
-            # 完了メッセージを表示
-            QMessageBox.information(
-                self,
-                "完了",
-                "バックアップが完了しました"
-            )
+                if total_copied > 0:
+                    QMessageBox.information(
+                        self,
+                        "完了",
+                        "バックアップが完了しました"
+                    )
 
             self.close()
             return True
