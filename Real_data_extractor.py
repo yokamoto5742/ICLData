@@ -211,15 +211,15 @@ def create_separated_dataframe(right_measurements: List[Dict], left_measurements
         right_df = right_df[common_columns + measure_columns]
         right_df.insert(0, '種別', '元データ')
     else:
-        right_df = pd.DataFrame(common_columns + measure_columns + ['種別'])
+        right_df = pd.DataFrame(columns=common_columns + measure_columns + ['種別'])  # ここを修正
 
     # 左眼データの処理
     left_df = pd.DataFrame(left_measurements)
     if not left_df.empty:
         left_df = left_df[common_columns + measure_columns]
-        left_df.insert(0, '種別', '元データ')  # 左眼データに「元データ」を追加
+        left_df.insert(0, '種別', '元データ')
     else:
-        left_df = pd.DataFrame(common_columns + measure_columns + ['種別'])
+        left_df = pd.DataFrame(columns=common_columns + measure_columns + ['種別'])  # ここを修正
 
     # 列名に単位を追加
     column_rename = {}
@@ -302,6 +302,9 @@ def main():
     output_path = str(Path(output_base) / 'Real_data.csv')
 
     try:
+        if os.path.exists(output_path):
+            os.remove(output_path)
+
         print("\n=== 右眼画像の処理を開始 ===")
         right_measurements = process_directory(right_directory, 'R', config)
         print(f"\n右眼の処理完了: {len(right_measurements)}件のファイルを処理しました")
@@ -312,6 +315,7 @@ def main():
 
         if right_measurements or left_measurements:
             df = create_separated_dataframe(right_measurements, left_measurements)
+            Path(output_path).parent.mkdir(parents=True, exist_ok=True)
             df.to_csv(output_path, index=False, encoding='utf-8-sig')
             print(f'\n処理完了: 合計{len(right_measurements) + len(left_measurements)}件のファイルを処理しました')
             print(f'出力ファイル: {output_path}')

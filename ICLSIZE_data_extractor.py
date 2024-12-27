@@ -6,6 +6,7 @@ from typing import Dict, List, Optional
 from pathlib import Path
 from config_manager import ConfigManager
 import logging
+import os
 
 logging.basicConfig(level=logging.INFO)
 
@@ -193,6 +194,8 @@ def create_separated_dataframe(right_measurements: List[Dict], left_measurements
         right_df = pd.DataFrame(right_measurements)
         if not right_df.empty:
             right_df = right_df[common_columns + measure_columns]
+        else:
+            right_df = pd.DataFrame(columns=common_columns + measure_columns)
             # データ型の変換
             for col, dtype in dtypes.items():
                 if col in right_df.columns:
@@ -203,6 +206,8 @@ def create_separated_dataframe(right_measurements: List[Dict], left_measurements
         left_df = pd.DataFrame(left_measurements)
         if not left_df.empty:
             left_df = left_df[common_columns + measure_columns]
+        else:
+            left_df = pd.DataFrame(columns=common_columns + measure_columns)
             # データ型の変換
             for col, dtype in dtypes.items():
                 if col in left_df.columns:
@@ -236,6 +241,9 @@ def main():
     output_path = str(Path(output_base) / 'ICLSIZE_data.csv')
 
     try:
+        if os.path.exists(output_path):
+            os.remove(output_path)
+
         print("\n=== 右眼画像の処理を開始 ===")
         right_measurements = process_directory(right_directory, 'R', config)
         print(f"\n右眼の処理完了: {len(right_measurements)}件のファイルを処理しました")
@@ -249,8 +257,7 @@ def main():
 
             if not df.empty:
                 # CSVファイルのディレクトリが存在することを確認
-                output_dir = Path(output_path).parent
-                output_dir.mkdir(parents=True, exist_ok=True)
+                Path(output_path).parent.mkdir(parents=True, exist_ok=True)
 
                 # CSVファイルへの出力
                 df.to_csv(output_path, index=False, encoding='utf-8-sig')
