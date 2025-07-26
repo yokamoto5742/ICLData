@@ -19,10 +19,10 @@ from PyQt6.QtWidgets import QInputDialog
 from PyQt6.QtWidgets import QProgressDialog
 from utils.config_manager import ConfigManager
 import shutil
-import service.Real_data_extractor
-import service.ICLSIZE_data_extractor
-import service.csv_data_importer
-import service.ImageViewer
+from service.Real_data_extractor import Real_data_extractor
+from service.ICLSIZE_data_extractor import ICLSIZE_data_extractor
+from service.csv_data_importer import csv_data_importer
+from service.ImageViewer import ImageViewer
 from app import __version__
 
 
