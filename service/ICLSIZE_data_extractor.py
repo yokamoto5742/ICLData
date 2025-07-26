@@ -4,7 +4,7 @@ import pandas as pd
 import pytesseract
 from typing import Dict, List, Optional
 from pathlib import Path
-from config_manager import ConfigManager
+from utils.config_manager import ConfigManager
 import logging
 import os
 

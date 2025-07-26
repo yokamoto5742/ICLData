@@ -5,7 +5,7 @@ import pandas as pd
 import pytesseract
 from typing import Dict, List, Tuple, Optional
 from pathlib import Path
-from config_manager import ConfigManager
+from utils.config_manager import ConfigManager
 import logging
 
 logging.basicConfig(level=logging.INFO)

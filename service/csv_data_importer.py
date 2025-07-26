@@ -1,6 +1,6 @@
 import os
 import pandas as pd
-from config_manager import ConfigManager
+from utils.config_manager import ConfigManager
 from pathlib import Path
 from openpyxl import load_workbook
 from datetime import datetime

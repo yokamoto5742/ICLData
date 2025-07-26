@@ -5,7 +5,7 @@ from PyQt6.QtWidgets import (QApplication, QMainWindow, QLabel, QScrollArea,
                              QHBoxLayout, QWidget)
 from PyQt6.QtGui import QPixmap, QImage, QImageReader, QKeyEvent, QShortcut
 from PyQt6.QtCore import Qt, QSize
-from config_manager import ConfigManager
+from utils.config_manager import ConfigManager
 
 
 def read_config():
