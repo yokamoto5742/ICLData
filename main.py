@@ -23,8 +23,8 @@ import service.Real_data_extractor
 import service.ICLSIZE_data_extractor
 import service.csv_data_importer
 import service.ImageViewer
+from app import __version__
 
-VERSION = "1.1.0"
 
 def get_prefix_from_path(path):
     parts = os.path.normpath(path).split(os.sep)
@@ -38,7 +38,7 @@ class MainWindow(QMainWindow):
         self.connect_signals()
 
     def init_ui(self):
-        self.setWindowTitle(f"ICLData v{VERSION}")
+        self.setWindowTitle(f"ICLData {__version__}")
         self.setFixedSize(500, 700)  # ウィンドウサイズを大きく
 
         # メインウィジェットとレイアウトの設定
