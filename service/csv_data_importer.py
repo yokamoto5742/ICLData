@@ -39,9 +39,9 @@ def import_data():
         if os.path.exists(real_file):
             real_df = pd.read_csv(real_file, header=0, parse_dates=['検査日'])
             # 右眼データ (A22-A25)
-            write_data_to_worksheet(real_df, worksheet, 'R', 22, 4, 11)
+            write_data_to_worksheet(real_df, worksheet, 'R', 22, 4, 10)
             # 左眼データ (A26-A29)
-            write_data_to_worksheet(real_df, worksheet, 'L', 26, 4, 11)
+            write_data_to_worksheet(real_df, worksheet, 'L', 26, 4, 10)
 
         workbook.active = workbook['基本情報']
 

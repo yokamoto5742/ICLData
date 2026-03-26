@@ -238,7 +238,11 @@ def create_separated_dataframe(right_measurements: List[Dict], left_measurements
         median_avgk_right = right_df['AvgK (D)'].median()
         median_rows_right = right_df[right_df['AvgK (D)'] == median_avgk_right].copy()
 
-        if len(median_rows_right) > 1:
+        if median_rows_right.empty:
+            # 偶数件数でAvgKの中央値がいずれの行とも一致しない場合、最近傍行を選択
+            right_df['AvgK_diff'] = abs(right_df['AvgK (D)'] - median_avgk_right)
+            right_selected = right_df.loc[right_df['AvgK_diff'].idxmin()].drop('AvgK_diff')
+        elif len(median_rows_right) > 1:
             median_cyl_right = right_df['CYL (D)'].median()
             median_rows_right['CYL_diff'] = abs(median_rows_right['CYL (D)'] - median_cyl_right)
             right_selected = median_rows_right.loc[median_rows_right['CYL_diff'].idxmin()].drop('CYL_diff')
@@ -253,7 +257,11 @@ def create_separated_dataframe(right_measurements: List[Dict], left_measurements
         median_avgk_left = left_df['AvgK (D)'].median()
         median_rows_left = left_df[left_df['AvgK (D)'] == median_avgk_left].copy()
 
-        if len(median_rows_left) > 1:
+        if median_rows_left.empty:
+            # 偶数件数でAvgKの中央値がいずれの行とも一致しない場合、最近傍行を選択
+            left_df['AvgK_diff'] = abs(left_df['AvgK (D)'] - median_avgk_left)
+            left_selected = left_df.loc[left_df['AvgK_diff'].idxmin()].drop('AvgK_diff')
+        elif len(median_rows_left) > 1:
             median_cyl_left = left_df['CYL (D)'].median()
             median_rows_left['CYL_diff'] = abs(median_rows_left['CYL (D)'] - median_cyl_left)
             left_selected = median_rows_left.loc[median_rows_left['CYL_diff'].idxmin()].drop('CYL_diff')
