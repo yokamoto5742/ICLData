@@ -1,5 +1,4 @@
 import subprocess
-import sys
 
 from scripts.version_manager import update_version
 

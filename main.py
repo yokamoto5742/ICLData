@@ -1,6 +1,9 @@
-import sys
 import os
+import shutil
+import sys
 from pathlib import Path
+
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QApplication,
     QMainWindow,
@@ -10,20 +13,17 @@ from PyQt6.QtWidgets import (
     QGridLayout,
     QPushButton,
     QMessageBox,
-    QFileDialog,
-    QLabel,
     QGroupBox,
 )
-from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QInputDialog
 from PyQt6.QtWidgets import QProgressDialog
-from utils.config_manager import ConfigManager
-import shutil
-import service.Real_data_extractor
-import service.ICLSIZE_data_extractor
-import service.csv_data_importer
-import service.ImageViewer
+
 from app import __version__
+from service import ICLSIZE_data_extractor
+from service import ImageViewer
+from service import Real_data_extractor
+from service import csv_data_importer
+from utils.config_manager import ConfigManager
 
 
 def get_prefix_from_path(path):
