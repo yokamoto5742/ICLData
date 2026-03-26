@@ -1,10 +1,11 @@
 import os
-import pandas as pd
-from utils.config_manager import ConfigManager
-from pathlib import Path
-from openpyxl import load_workbook
-from datetime import datetime
 import subprocess
+from datetime import datetime
+
+import pandas as pd
+from openpyxl import load_workbook
+
+from utils.config_manager import ConfigManager
 
 
 def write_data_to_worksheet(df, worksheet, eye_type, start_row, num_rows, num_cols):
@@ -39,9 +40,9 @@ def import_data():
         if os.path.exists(real_file):
             real_df = pd.read_csv(real_file, header=0, parse_dates=['検査日'])
             # 右眼データ (A22-A25)
-            write_data_to_worksheet(real_df, worksheet, 'R', 22, 4, 10)
+            write_data_to_worksheet(real_df, worksheet, 'R', 22, 4, 11)
             # 左眼データ (A26-A29)
-            write_data_to_worksheet(real_df, worksheet, 'L', 26, 4, 10)
+            write_data_to_worksheet(real_df, worksheet, 'L', 26, 4, 11)
 
         workbook.active = workbook['基本情報']
 

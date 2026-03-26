@@ -294,6 +294,12 @@ def create_separated_dataframe(right_measurements: List[Dict], left_measurements
     # 全てのデータフレームを結合
     combined_df = pd.concat(final_dfs, ignore_index=True)
 
+    # 計算用の一時列を削除
+    if 'AvgK_diff' in combined_df.columns:
+        combined_df = combined_df.drop(columns=['AvgK_diff'])
+    if 'CYL_diff' in combined_df.columns:
+        combined_df = combined_df.drop(columns=['CYL_diff'])
+
     # データ種別列を最後に移動
     cols = combined_df.columns.tolist()
     cols.remove('種別')
