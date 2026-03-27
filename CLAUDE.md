@@ -24,14 +24,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - コメントとdocstringは必要最小限に日本語で記述します。
 - このアプリのUI画面で表示するメッセージはすべて日本語にします。
 
-## Project Overview
-
-ICLData is a PyQt6 desktop application for processing ophthalmic examination (ICL: Implantable Collamer Lens) image data. It extracts measurement values from eye exam images using OCR and exports them to Excel order forms.
-
 ## Commands
 
 ```bash
-# Run the application
+# Run application
 python main.py
 
 # Run tests
@@ -40,47 +36,44 @@ pytest tests/
 # Run tests with coverage
 pytest tests/ --cov=app,service,utils
 
+# Run single test file
+pytest tests/test_backup_manager.py
+
 # Type checking
 pyright
 
-# Build Windows executable
+# Build executable (PyInstaller → dist/ICLData.exe)
 python build.py
 ```
 
 ## Architecture
 
-### Entry Point
+PyQt6 desktop app for extracting OCR measurements from ophthalmic images and writing to Excel.
 
-`main.py` contains the entire `MainWindow` class (~600 lines) — a fixed 500×700px PyQt6 QMainWindow with 5 functional sections: image import, file management, data processing, image viewing, and system management (backup/restore).
+**Entry point**: `main.py` → `app/main_window.py` (`MainWindow`)
 
-### Data Extraction Pipeline
+**Layer structure**:
+- `app/` — UI layer: `MainWindow` orchestrates all UI sections; `BackupManager` handles backup/restore; `styles.py` centralizes button style constants
+- `service/` — Business logic: extractors inherit from the shared utilities in `base_extractor.py` (image preprocessing pipeline); `csv_data_importer.py` writes CSV data to the Excel `.xlsm` file; `ImageViewer.py` provides the image navigation widget
+- `utils/` — Infrastructure: `ConfigManager` reads `config.ini` (UTF-8 with cp932 fallback for Japanese Windows systems)
 
-1. Images are imported from Desktop to `C:\Shinseikai\ICLData\ICLimage\{Right|Left}\{ICLSIZE|Real}\` during import
-2. Files are renamed with prefix `{ParentFolder}_{ChildFolder}_originalname.jpg` to enable reverse operations
-3. `service/ICLSIZE_data_extractor.py` and `service/Real_data_extractor.py` each:
-   - Crop a specific ROI (normalized coordinates from `config.ini`)
-   - Enlarge 2× → grayscale → Otsu threshold → pytesseract OCR
-   - Return a dict of measurements (CCT, WTW, ACW, CLR, ATA, ACD for ICLSIZE; Ks, Kf, CYL, Axis, AvgK, AA, ACCP for Real)
-4. `service/csv_data_importer.py` reads the output CSVs and writes right/left eye data into a specific Excel workbook (`IPCL検査データ注文書.xlsm`)
+**OCR pipeline** (in `base_extractor.py` → `ICLSIZE_data_extractor.py` / `Real_data_extractor.py`):
+1. Crop ROI from image using normalized float coordinates from `config.ini`
+2. 2× resize (cubic interpolation)
+3. Grayscale → Otsu binarization
+4. Tesseract OCR
 
-### Configuration
+**Config**: `utils/config.ini` — defines Tesseract path, image/output/backup directories, and per-measurement ROI coordinates. In PyInstaller builds, `config.ini` is bundled alongside the exe and located via `sys._MEIPASS`.
 
-`utils/config_manager.py` (ConfigManager) lazy-loads `utils/config.ini`, handling both UTF-8 and cp932 (Shift-JIS) encoding. It supports both source and PyInstaller frozen environments. ROI coordinates are stored as normalized floats in `[ICLSIZE_Measurements]` and `[Real_Measurements]` sections; all file system paths under `[Paths]`.
+**Image storage convention**: `C:\Shinseikai\ICLData\ICLimage\{Right|Left}\{ICLSIZE|Real}\` — files are renamed `{parent}_{child}_{original}.jpg` on import.
 
-### Key Paths (config.ini defaults)
+**Two extractor types**:
+- `ICLSIZE`: extracts CCT, WTW, ACW, CLR, ATA, ACD
+- `Real`: extracts Ks, Kf, CYL, Axis, AvgK, AA, ACCP
 
-- Tesseract OCR: `C:\Shinseikai\Tesseract-OCR\tesseract.exe`
-- Image root: `C:\Shinseikai\ICLData\ICLimage\`
-- Output Excel: `C:\Shinseikai\ICLData\` (`.xlsm` file)
+## Key constraints
 
-### Image Viewer
-
-`service/ImageViewer.py` is a separate `QMainWindow` launched from the main window. It browses JPG images in a directory with Previous/Next buttons and arrow-key navigation.
-
-## Testing
-
-Tests in `tests/` use pytest with mocking. Key test files map to modules: `test_service_ocr.py` → OCR extraction, `test_service_file.py` → file operations, `test_main.py` → version/window initialization.
-
-## Build
-
-`build.py` calls `scripts/version_manager.py` to auto-increment the version in `app/__init__.py`, then runs PyInstaller bundling `utils/config.ini` as embedded data and `assets/ICLData.ico` as the app icon.
+- Windows 11 only; Tesseract must be installed at the path in `config.ini` (default: `C:\Shinseikai\Tesseract-OCR\tesseract.exe`)
+- Fixed window size: 500×700px
+- Target Excel file: `IPCL検査データ注文書.xlsm`
+- Python 3.11+
