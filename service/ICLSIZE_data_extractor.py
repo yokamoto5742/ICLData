@@ -11,41 +11,6 @@ import os
 logging.basicConfig(level=logging.INFO)
 
 
-def extract_measurement_region(image: np.ndarray, config: ConfigManager) -> np.ndarray:
-    height, width = image.shape[:2]
-    measure_items = ['CCT', 'WTW', 'ACW', 'CLR', 'ATA', 'ACD']
-    rois = []
-
-    for item in measure_items:
-        section = f'ICLSIZE_{item}'
-        x1_val = float(config.config.get(section, 'x1', fallback='0.137'))
-        y1_val = float(config.config.get(section, 'y1', fallback='0.460'))
-        x2_val = float(config.config.get(section, 'x2', fallback='0.207'))
-        y2_val = float(config.config.get(section, 'y2', fallback='0.650'))
-
-        y1, y2 = int(height * y1_val), int(height * y2_val)
-        x1, x2 = int(width * x1_val), int(width * x2_val)
-        roi = image[y1:y2, x1:x2]
-        if roi.size > 0:
-            rois.append(roi)
-
-    if not rois:
-        return image
-
-    # cv2.vconcat は横幅が完全一致必須のため、最大幅に揃える
-    max_width = max(roi.shape[1] for roi in rois)
-    padded_rois = []
-    for roi in rois:
-        h, w = roi.shape[:2]
-        if w < max_width:
-            padding = np.zeros((h, max_width - w, 3), dtype=roi.dtype)
-            padded_rois.append(cv2.hconcat([roi, padding]))
-        else:
-            padded_rois.append(roi[:, :max_width])
-
-    return cv2.vconcat(padded_rois)
-
-
 def preprocess_image(roi: np.ndarray) -> np.ndarray:
     # 画像の拡大
     scale_factor = 2
@@ -88,37 +53,42 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
         if image is None:
             raise ValueError(f"画像の読み込みに失敗しました: {image_path}")
 
-        roi = extract_measurement_region(image, config)
-        processed_roi = preprocess_image(roi)
+        height, width = image.shape[:2]
+        debug_dir = Path(config.config.get('Paths', 'processed_path'))
+        debug_dir.mkdir(exist_ok=True)
+        custom_config = r'--oem 3 --psm 7 -c tessedit_char_whitelist=0123456789-−‐‑‒–—―ーｰ.'
 
-        debug_output = Path(config.config.get('Paths', 'processed_path')) / f'processed_{image_path_obj.stem}.jpg'
-        debug_output.parent.mkdir(exist_ok=True)
-        cv2.imwrite(str(debug_output), processed_roi)
-        custom_config = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789-−‐‑‒–—―ーｰ.'
-        text = pytesseract.image_to_string(processed_roi, config=custom_config)
+        for label in ['CCT', 'WTW', 'ACW', 'CLR', 'ATA', 'ACD']:
+            section = f'ICLSIZE_{label}'
+            if not config.config.has_section(section):
+                logging.error(f"設定セクションが見つかりません: {section}")
+                continue
 
-        numbers = []
-        for line in text.split('\n'):
-            # 様々な種類のハイフンを通常の'-'に統一
-            normalized_line = line.strip()
+            x1 = int(width  * float(config.config.get(section, 'x1')))
+            y1 = int(height * float(config.config.get(section, 'y1')))
+            x2 = int(width  * float(config.config.get(section, 'x2')))
+            y2 = int(height * float(config.config.get(section, 'y2')))
+            roi = image[y1:y2, x1:x2]
+
+            if roi.size == 0:
+                logging.warning(f"ROIが空です: {label} in {image_path_obj.name}")
+                continue
+
+            processed_roi = preprocess_image(roi)
+            debug_output = debug_dir / f'processed_{image_path_obj.stem}_{label}.jpg'
+            cv2.imwrite(str(debug_output), processed_roi)
+
+            text = pytesseract.image_to_string(processed_roi, config=custom_config)
+            normalized = text.strip()
             for hyphen in ['−', '‐', '‑', '‒', '–', '—', '―', 'ー', 'ｰ']:
-                normalized_line = normalized_line.replace(hyphen, '-')
+                normalized = normalized.replace(hyphen, '-')
 
-            clean_line = ''.join(filter(lambda x: x.isdigit() or x in ['.', '-'], normalized_line))
-            if clean_line:
+            clean = ''.join(filter(lambda x: x.isdigit() or x in ['.', '-'], normalized))
+            if clean:
                 try:
-                    if clean_line.startswith('-'):
-                        num = -float(clean_line[1:])
-                    else:
-                        num = float(clean_line)
-                    numbers.append(num)  # 数値として保存
+                    measurements[label] = -float(clean[1:]) if clean.startswith('-') else float(clean)
                 except ValueError:
-                    continue
-
-        measure_items = ['CCT', 'WTW', 'ACW', 'CLR', 'ATA', 'ACD']
-        for i, label in enumerate(measure_items):
-            if i < len(numbers):
-                measurements[label] = numbers[i]
+                    logging.warning(f"数値変換失敗: {label} = '{clean}'")
 
     except Exception as e:
         logging.error(f"測定値抽出中にエラーが発生: {str(e)}")

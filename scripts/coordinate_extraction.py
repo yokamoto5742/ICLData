@@ -3,7 +3,7 @@ import cv2
 
 def main():
     # 読み込む画像ファイルのパスを指定してください
-    image_path = r'C:\Users\yokam\PycharmProjects\ICLData\scripts\Right_ICLSIZE_27314231.jpeg'
+    image_path = r'C:\Users\yokam\Desktop\Magnate\test\Right_ICLSIZE_27314231.jpeg'
     img = cv2.imread(image_path)
 
     if img is None:
