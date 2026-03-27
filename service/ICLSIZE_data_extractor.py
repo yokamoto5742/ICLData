@@ -13,22 +13,37 @@ logging.basicConfig(level=logging.INFO)
 
 def extract_measurement_region(image: np.ndarray, config: ConfigManager) -> np.ndarray:
     height, width = image.shape[:2]
+    measure_items = ['CCT', 'WTW', 'ACW', 'CLR', 'ATA', 'ACD']
+    rois = []
 
-    roi_coords = {
-        'measurements': {
-            'x1': float(config.config.get('ICLSIZE_Measurements', 'x1', fallback='0.136')),
-            'y1': float(config.config.get('ICLSIZE_Measurements', 'y1', fallback='0.446')),
-            'x2': float(config.config.get('ICLSIZE_Measurements', 'x2', fallback='0.175')),
-            'y2': float(config.config.get('ICLSIZE_Measurements', 'y2', fallback='0.605'))
-        }
-    }
+    for item in measure_items:
+        section = f'ICLSIZE_{item}'
+        x1_val = float(config.config.get(section, 'x1', fallback='0.137'))
+        y1_val = float(config.config.get(section, 'y1', fallback='0.460'))
+        x2_val = float(config.config.get(section, 'x2', fallback='0.207'))
+        y2_val = float(config.config.get(section, 'y2', fallback='0.650'))
 
-    roi = image[
-          int(height * roi_coords['measurements']['y1']):int(height * roi_coords['measurements']['y2']),
-          int(width * roi_coords['measurements']['x1']):int(width * roi_coords['measurements']['x2'])
-          ]
+        y1, y2 = int(height * y1_val), int(height * y2_val)
+        x1, x2 = int(width * x1_val), int(width * x2_val)
+        roi = image[y1:y2, x1:x2]
+        if roi.size > 0:
+            rois.append(roi)
 
-    return roi
+    if not rois:
+        return image
+
+    # cv2.vconcat は横幅が完全一致必須のため、最大幅に揃える
+    max_width = max(roi.shape[1] for roi in rois)
+    padded_rois = []
+    for roi in rois:
+        h, w = roi.shape[:2]
+        if w < max_width:
+            padding = np.zeros((h, max_width - w, 3), dtype=roi.dtype)
+            padded_rois.append(cv2.hconcat([roi, padding]))
+        else:
+            padded_rois.append(roi[:, :max_width])
+
+    return cv2.vconcat(padded_rois)
 
 
 def preprocess_image(roi: np.ndarray) -> np.ndarray:
