@@ -10,7 +10,7 @@ def build_executable():
         "--name=ICLData",
         "--windowed",
         "--icon=assets/ICLData.ico",
-        "--add-data", "utils/config.ini:.",
+        "--add-data", "utils/config.ini;.",
         "main.py"
     ])
 

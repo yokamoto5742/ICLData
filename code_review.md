@@ -157,7 +157,7 @@ if file_path.suffix.lower() in JPEG_EXTENSIONS:
 
 `import_images()`、`return_to_desktop()`、`delete_images()` など全てが `except Exception as e` で囲まれており、バグの原因を隠蔽する可能性がある。
 
-**改善案:** 予期されるエラー（`FileNotFoundError`、`PermissionError`、`OSError`）のみキャッチし、想定外の例外はログ出力後にそのまま上げる。または最外周の1箇所でのみ包括キャッチする。
+**改善案:** 予期されるエラー（`FileNotFoundError`、`PermissionError`、`OSError`）のみキャッチし、想定外の例外はログ出力後にそのまま上げる。
 
 ### 5-2. `csv_data_importer.py` のエラー情報が不十分
 
@@ -187,71 +187,10 @@ class ConfigManager:
 
 ---
 
-## 優先度7: 命名の改善
+## 優先度7: `version_manager.py` の未使用パラメータ
 
-### 7-1. モジュール名の命名規約違反（PEP8）
-
-- `service/ICLSIZE_data_extractor.py` → `service/iclsize_data_extractor.py`
-- `service/Real_data_extractor.py` → `service/real_data_extractor.py`
-- `service/ImageViewer.py` → `service/image_viewer.py`
-
-PEP8ではモジュール名はすべて小文字のsnake_caseを推奨。
-
-### 7-2. 変数名の改善
-
-- `main.py:181` `h_layout2` → `system_button_layout`
-- `main.py:52-55` `section1`〜`section5` → `import_section`、`file_management_section` など意味のある名前に
-
----
-
-## 優先度8: `version_manager.py` の未使用パラメータ
-
-### 8-1. `increment_type` パラメータが未使用
+### 7-1. `increment_type` パラメータが未使用
 
 `version_manager.py:48` の `increment_version(version, increment_type="patch")` で `increment_type` が受け取られるが使用されていない。常に `patch` をインクリメントする。
 
-**改善案:** パラメータを削除してシンプルにするか、`major`/`minor`/`patch` の切り替えを実装する。現在は未使用なので削除が妥当。
-
----
-
-## 優先度9: `build.py` の `--add-data` セパレータ
-
-### 9-1. Windows環境でのパス区切り文字
-
-`build.py:13` で `"utils/config.ini:."` と `:` をセパレータに使っているが、WindowsのPyInstallerでは `;` が正しい。
-
-```python
-# Before
-"--add-data", "utils/config.ini:.",
-# After (Windows)
-"--add-data", "utils/config.ini;.",
-```
-
----
-
-## 優先度10: テストの改善点
-
-### 10-1. `test_app_screen_capture.py` のテストがモック過多
-
-`TestImageViewerNavigation` の `test_show_next_image_increments_index` で8つの `patch` を使用しており、テストの意図が読みにくい。`__new__` を使った他のテストの方がシンプルで良い。
-
-### 10-2. `test_service_file.py` の `test_returns_true_on_success` が不完全
-
-`os.path.join` をモックしているため、テスト結果が不安定。`assert isinstance(result, bool)` は成功を検証していない。
-
----
-
-## まとめ
-
-| 優先度 | カテゴリ | 影響範囲 |
-|--------|----------|----------|
-| 1 | DRY原則違反（extractor重複） | service全体 |
-| 2 | 関数サイズ超過 | main.py, extractors |
-| 3 | os.path/pathlib混在 | 全モジュール |
-| 4 | 非効率な拡張子フィルタ | extractors |
-| 5 | エラーハンドリング | main.py, csv_data_importer |
-| 6 | 設定アクセスの統一 | 全モジュール |
-| 7 | 命名規約 | service/ |
-| 8 | 未使用パラメータ | version_manager |
-| 9 | ビルド設定 | build.py |
-| 10 | テスト品質 | tests/ |
+**改善案:** パラメータを削除してシンプルにする
