@@ -1,6 +1,6 @@
 # ICLData
 
-ICL手術に向けた眼科検査画像から測定値を自動抽出し、Excel注文書へ出力するデスクトップアプリケーション。
+ICL手術に向けた眼科検査画像から測定値を自動抽出し、Excel注文書へ出力するPyQt6デスクトップアプリケーション。
 
 ## 機能
 
@@ -65,9 +65,7 @@ backup_path    = C:\Shinseikai\ICLData\backup
 
 ### ROI設定
 
-ICLSIZE/Real各セクションで画像の測定領域（ROI）座標を正規化float値（0.0～1.0）で指定
-
-詳細はutils/config.iniを参照。
+ICLSIZE/Real各セクションで画像の測定領域（ROI）座標を正規化float値（0.0～1.0）で指定してください。詳細は`utils/config.ini`を参照。
 
 ## プロジェクト構成
 
@@ -77,8 +75,12 @@ ICLData/
 ├── build.py                         # ビルドスクリプト
 ├── requirements.txt
 ├── app/
-│   └── __init__.py                  # バージョン定義
+│   ├── __init__.py                  # バージョン定義
+│   ├── main_window.py               # UI主要ウィンドウ
+│   ├── backup_manager.py            # バックアップ処理
+│   └── styles.py                    # UI要素のスタイル定義
 ├── service/
+│   ├── base_extractor.py            # 測定値抽出の基底クラス
 │   ├── ICLSIZE_data_extractor.py   # ICLSIZE測定値抽出
 │   ├── Real_data_extractor.py      # Real測定値抽出
 │   ├── csv_data_importer.py        # CSV→Excel出力
@@ -88,12 +90,12 @@ ICLData/
 │   └── config_manager.py            # 設定管理（UTF-8/cp932対応）
 ├── scripts/
 │   └── version_manager.py           # バージョン管理
-├── tests/
-│   ├── test_service_ocr.py
-│   ├── test_service_file.py
-│   └── test_main.py
-└── assets/
-    └── ICLData.ico
+├── tests/                           # ユニットテスト
+├── assets/
+│   └── ICLData.ico
+└── docs/
+    ├── CHANGELOG.md
+    └── LICENSE
 ```
 
 ## データ抽出パイプライン
@@ -132,7 +134,7 @@ pyright
 python build.py
 ```
 
-PyInstallerで`dist/ICLData.exe`を生成（config.ini・ICLData.icoを同梱）。実行時にバージョンが自動インクリメント。
+PyInstallerで`dist/ICLData.exe`を生成します。config.ini・ICLData.icoを同梱し、実行時にバージョンが自動インクリメントされます。
 
 ## トラブルシューティング
 
@@ -150,7 +152,7 @@ PyInstallerで`dist/ICLData.exe`を生成（config.ini・ICLData.icoを同梱）
 
 - 元の検査画像のコントラストと解像度を確認
 - ROI座標が画像サイズに合致しているか再確認
-- coordinate_extraction.py　で座標を視覚的に検証してください。
+- デバッグ用スクリプトで座標を視覚的に検証してください
 
 ### Excelへの書き込みに失敗
 
@@ -159,13 +161,13 @@ PyInstallerで`dist/ICLData.exe`を生成（config.ini・ICLData.icoを同梱）
 
 ## バージョン情報
 
-- **現在のバージョン**: 1.0.0
+- **現在のバージョン**: app/__init__.pyで定義
 - **最終更新日**: 2026年3月27日
 
 ## ライセンス
 
-このプロジェクトのライセンス情報については、 [LICENSE](docs/LICENSE) を参照してください。
+このプロジェクトのライセンス情報については、[LICENSE](docs/LICENSE)を参照してください。
 
 ## 更新履歴
 
-更新履歴は [CHANGELOG.md](docs/CHANGELOG.md) を参照してください。
+更新履歴は[CHANGELOG.md](docs/CHANGELOG.md)を参照してください。

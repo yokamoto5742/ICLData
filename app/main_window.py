@@ -365,7 +365,7 @@ class MainWindow(QMainWindow):
             )
 
             if reply == QMessageBox.StandardButton.Yes:
-                total_copied, backup_path = self.backup_manager.perform_backup(delete_source=True)
+                total_copied, _backup_path = self.backup_manager.perform_backup(delete_source=True)
                 if total_copied > 0:
                     QMessageBox.information(self, "完了", "バックアップが完了しました")
 

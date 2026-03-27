@@ -4,6 +4,29 @@
 
 このファイルのフォーマットは [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に基づいており、バージョニングは [Semantic Versioning](https://semver.org/lang/ja/) に従います。
 
+## [1.0.1] - 2026-03-27
+
+### 追加
+
+- ユニットテスト戦略書を追加
+- バックアップ処理を管理するBackupManagerクラスを追加
+- 包括的なユニットテストを追加：
+  - `test_backup_manager.py` - バックアップ機能のテスト
+  - `test_base_extractor.py` - データ抽出基盤クラスのテスト
+  - `test_config_manager.py` - 設定マネージャーのテスト
+  - `test_csv_data_importer.py` - CSV データ取り込み機能のテスト
+  - `test_iclsize_data_extractor.py` - ICLサイズデータ抽出機能のテスト
+  - `test_image_viewer.py` - 画像ビューアーのテスト
+  - `test_main_window.py` - メインウィンドウのテスト
+  - `test_real_data_extractor.py` - リアルデータ抽出機能のテスト
+  - `test_version_manager.py` - バージョンマネージャーのテスト
+  - `conftest.py` - pytest設定ファイル
+
+### 変更
+
+- UIのセクション構造とスタイルを改善
+- UI要素のスタイル定義をstylesモジュールに分離してメインウィンドウの可読性を向上
+
 ## [1.0.0] - 2026-03-27
 安定版初回リリース
 
