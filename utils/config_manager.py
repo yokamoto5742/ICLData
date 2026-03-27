@@ -40,6 +40,9 @@ class ConfigManager:
         except (IOError, OSError) as e:
             raise OSError(f"Failed to load config: {e}") from e
 
+    def get_path(self, key: str) -> Path:
+        return Path(self.config.get('Paths', key))
+
     def get_tesseract_path(self) -> str:
         return self.config.get('Paths', 'tesseract_path', 
                              fallback=r'C:\Program Files\Tesseract-OCR\tesseract.exe')

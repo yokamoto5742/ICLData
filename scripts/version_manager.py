@@ -45,19 +45,19 @@ def get_current_date():
         return datetime.now().strftime("%Y-%m-%d")
 
 
-def increment_version(version, increment_type="patch"):
+def increment_version(version: str) -> str:
     try:
         major, minor, patch = map(int, version.split("."))
         return f"{major}.{minor}.{patch + 1}"
-    except ValueError as e:
+    except ValueError:
         print(f"Error: 無効なバージョン形式: {version}")
         return "0.0.0"
 
 
-def update_version(increment_type="patch"):
+def update_version():
     current_version = get_current_version()
     current_date = get_current_date()
-    new_version = increment_version(current_version, increment_type)
+    new_version = increment_version(current_version)
     new_date = datetime.now().strftime("%Y-%m-%d")
 
     try:

@@ -1,11 +1,14 @@
-import os
+import logging
 import subprocess
 from datetime import datetime
+from pathlib import Path
 
 import pandas as pd
 from openpyxl import load_workbook
 
 from utils.config_manager import ConfigManager
+
+logging.basicConfig(level=logging.INFO)
 
 
 def write_data_to_worksheet(df, worksheet, eye_type, start_row, num_rows, num_cols):
@@ -17,49 +20,45 @@ def write_data_to_worksheet(df, worksheet, eye_type, start_row, num_rows, num_co
             else:
                 worksheet.cell(row=i, column=j, value=value)
 
-def import_data():
+
+def import_data() -> bool:
     try:
         config_manager = ConfigManager()
         config_manager.load_config()
 
-        output_path = config_manager.config['Paths']['output_path']
-        excel_file = os.path.join(output_path, 'IPCL検査データ注文書.xlsm')
+        output_path = Path(config_manager.config['Paths']['output_path'])
+        excel_file = output_path / 'IPCL検査データ注文書.xlsm'
 
         workbook = load_workbook(filename=excel_file, keep_vba=True)
         worksheet = workbook['転記データ']
 
-        iclsize_file = os.path.join(output_path, 'ICLSIZE_data.csv')
-        if os.path.exists(iclsize_file):
+        iclsize_file = output_path / 'ICLSIZE_data.csv'
+        if iclsize_file.exists():
             iclsize_df = pd.read_csv(iclsize_file, header=0, parse_dates=['検査日'])
-            # 右眼データ (A2-A10)
             write_data_to_worksheet(iclsize_df, worksheet, 'R', 2, 9, 9)
-            # 左眼データ (A11-A19)
             write_data_to_worksheet(iclsize_df, worksheet, 'L', 11, 9, 9)
 
-        real_file = os.path.join(output_path, 'Real_data.csv')
-        if os.path.exists(real_file):
+        real_file = output_path / 'Real_data.csv'
+        if real_file.exists():
             real_df = pd.read_csv(real_file, header=0, parse_dates=['検査日'])
-            # 右眼データ (A22-A25)
             write_data_to_worksheet(real_df, worksheet, 'R', 22, 4, 11)
-            # 左眼データ (A26-A29)
             write_data_to_worksheet(real_df, worksheet, 'L', 26, 4, 11)
 
         workbook.active = workbook['基本情報']
 
-        downloads_path = os.path.join(os.path.expanduser('~'), 'Downloads')
+        downloads_path = Path.home() / 'Downloads'
         current_date = datetime.now().strftime('%y%m%d%H%M')
-        new_filename = f'IPCL検査データ注文書{current_date}.xlsm'
-        new_filepath = os.path.join(downloads_path, new_filename)
+        new_filepath = downloads_path / f'IPCL検査データ注文書{current_date}.xlsm'
 
         workbook.save(new_filepath)
 
-        subprocess.Popen(['start', 'excel', new_filepath], shell=True)
-        subprocess.Popen(['explorer', downloads_path], shell=True)
+        subprocess.Popen(['start', 'excel', str(new_filepath)], shell=True)
+        subprocess.Popen(['explorer', str(downloads_path)], shell=True)
 
         return True
 
     except Exception as e:
-        print(f"エラーが発生しました: {str(e)}")
+        logging.error(f"エラーが発生しました: {str(e)}")
         return False
 
 

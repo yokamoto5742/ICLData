@@ -1,6 +1,7 @@
 import pytest
 
-from service.ICLSIZE_data_extractor import print_measurements
+from service.base_extractor import print_measurements
+from service.ICLSIZE_data_extractor import UNITS
 
 
 class TestPrintMeasurements:
@@ -19,7 +20,7 @@ class TestPrintMeasurements:
             'ATA': 11.0,
             'ACD': 3.0,
         }
-        print_measurements(measurements)
+        print_measurements(measurements, UNITS)
         captured = capsys.readouterr()
         assert 'test.jpg' in captured.out
         assert '500.0' in captured.out
@@ -37,7 +38,7 @@ class TestPrintMeasurements:
             'ATA': None,
             'ACD': None,
         }
-        print_measurements(measurements)
+        print_measurements(measurements, UNITS)
         captured = capsys.readouterr()
         assert 'データなし' in captured.out
 

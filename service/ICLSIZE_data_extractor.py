@@ -1,33 +1,45 @@
-import cv2
 import logging
-import os
-import numpy as np
 import pandas as pd
 import pytesseract
+import cv2
 from pathlib import Path
-from typing import Dict, List, Mapping, Optional
+from typing import Dict, List, Optional
+from service.base_extractor import preprocess_image, process_directory as _process_directory
 from utils.config_manager import ConfigManager
 
 logging.basicConfig(level=logging.INFO)
 
+UNITS = {
+    'CCT': 'μm',
+    'WTW': 'mm',
+    'ACW': 'mm',
+    'CLR': 'μm',
+    'ATA': 'mm',
+    'ACD': 'mm',
+}
+MEASURE_KEYS = ['CCT', 'WTW', 'ACW', 'CLR', 'ATA', 'ACD']
 
-def preprocess_image(roi: np.ndarray) -> np.ndarray:
-    # 画像の拡大
-    scale_factor = 2
-    height, width = roi.shape[:2]
-    enlarged = cv2.resize(roi, (width * scale_factor, height * scale_factor),
-                          interpolation=cv2.INTER_CUBIC)
 
-    # グレースケール変換
-    gray = cv2.cvtColor(enlarged, cv2.COLOR_BGR2GRAY)
+def normalize_ocr_text(text: str) -> str:
+    """OCR結果のハイフン正規化と不要文字除去"""
+    normalized = text.strip()
+    for hyphen in ['−', '‐', '‑', '‒', '–', '—', '―', 'ー', 'ｰ']:
+        normalized = normalized.replace(hyphen, '-')
+    return ''.join(filter(lambda x: x.isdigit() or x in ['.', '-'], normalized))
 
-    # 二値化処理（大津の方法）
-    _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    return binary
+
+def parse_measurement_value(clean_text: str) -> Optional[float]:
+    """正規化済みテキストを数値に変換"""
+    if not clean_text:
+        return None
+    try:
+        return -float(clean_text[1:]) if clean_text.startswith('-') else float(clean_text)
+    except ValueError:
+        return None
 
 
 def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) -> Dict[str, Optional[str]]:
-    measurements = {
+    measurements: Dict[str, Optional[str]] = {
         'ファイル名': Path(image_path).name,
         '検査眼': eye_side,
         '検査日': None,
@@ -58,7 +70,7 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
         debug_dir.mkdir(exist_ok=True)
         custom_config = r'--oem 3 --psm 7 -c tessedit_char_whitelist=0123456789-−‐‑‒–—―ーｰ.'
 
-        for label in ['CCT', 'WTW', 'ACW', 'CLR', 'ATA', 'ACD']:
+        for label in MEASURE_KEYS:
             section = f'ICLSIZE_{label}'
             if not config.config.has_section(section):
                 logging.error(f"設定セクションが見つかりません: {section}")
@@ -79,16 +91,12 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
             cv2.imwrite(str(debug_output), processed_roi)
 
             text = pytesseract.image_to_string(processed_roi, config=custom_config)
-            normalized = text.strip()
-            for hyphen in ['−', '‐', '‑', '‒', '–', '—', '―', 'ー', 'ｰ']:
-                normalized = normalized.replace(hyphen, '-')
-
-            clean = ''.join(filter(lambda x: x.isdigit() or x in ['.', '-'], normalized))
-            if clean:
-                try:
-                    measurements[label] = -float(clean[1:]) if clean.startswith('-') else float(clean)
-                except ValueError:
-                    logging.warning(f"数値変換失敗: {label} = '{clean}'")
+            clean = normalize_ocr_text(text)
+            value = parse_measurement_value(clean)
+            if value is not None:
+                measurements[label] = value  # type: ignore[assignment]
+            elif clean:
+                logging.warning(f"数値変換失敗: {label} = '{clean}'")
 
     except Exception as e:
         logging.error(f"測定値抽出中にエラーが発生: {str(e)}")
@@ -98,70 +106,11 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
 
 
 def process_directory(directory_path: str, eye_side: str, config: ConfigManager) -> List[Dict[str, Optional[str]]]:
-    extensions = ('.jpg', '.jpeg')
-    measurements_list = []
-
-    directory = Path(directory_path)
-    if not directory.exists():
-        logging.error(f"ディレクトリが存在しません: {directory_path}")
-        return measurements_list
-
-    for file_path in directory.glob('*.*'):
-        if file_path.suffix.lower() in [ext.lower() for ext in extensions]:
-            try:
-                print(f"\n処理中 ({eye_side}): {file_path.name}")
-                measurements = extract_measurements(str(file_path), eye_side, config)
-                if not any(measurements.get(key) for key in ['CCT', 'WTW', 'ACW', 'CLR', 'ATA', 'ACD']):
-                    logging.warning(f"測定値が取得できませんでした: {file_path.name}")
-                measurements_list.append(measurements)
-                print_measurements(measurements)
-            except Exception as e:
-                logging.error(f'エラー ({eye_side} - {file_path.name}): {str(e)}', exc_info=True)
-
-    return measurements_list
-
-
-def print_measurements(measurements: Mapping[str, str | None]) -> None:
-    units = {
-        'CCT': 'μm',
-        'WTW': 'mm',
-        'ACW': 'mm',
-        'CLR': 'μm',
-        'ATA': 'mm',
-        'ACD': 'mm',
-    }
-
-    print("\n=== 測定結果 ===")
-    print("=" * 30)
-    print(f"ファイル名: {measurements['ファイル名']}")
-    print(f"検査眼: {measurements['検査眼']}")
-    max_key_length = max(len(key) for key in measurements.keys() if key not in ['ファイル名', '検査眼'])
-
-    for key, value in measurements.items():
-        if key in ['ファイル名', '検査眼']:
-            continue
-        if value is not None:
-            formatted_key = f"{key:<{max_key_length}}"
-            print(f"{formatted_key} : {value:>8} {units.get(key, '')}")
-        else:
-            formatted_key = f"{key:<{max_key_length}}"
-            print(f"{formatted_key} : データなし")
-    print("=" * 30)
+    return _process_directory(directory_path, eye_side, config, extract_measurements, UNITS, MEASURE_KEYS)
 
 
 def create_separated_dataframe(right_measurements: List[Dict], left_measurements: List[Dict]) -> pd.DataFrame:
     common_columns = ['ファイル名', '検査眼', '検査日']
-    measure_columns = ['CCT', 'WTW', 'ACW', 'CLR', 'ATA', 'ACD']
-    units = {
-        'CCT': 'μm',
-        'WTW': 'mm',
-        'ACW': 'mm',
-        'CLR': 'μm',
-        'ATA': 'mm',
-        'ACD': 'mm',
-    }
-
-    # データ型の定義
     dtypes = {
         'ファイル名': str,
         '検査眼': str,
@@ -173,61 +122,48 @@ def create_separated_dataframe(right_measurements: List[Dict], left_measurements
         'ATA': float,
         'ACD': float
     }
+    column_rename: Dict[str, str] = {col: f"{col} ({UNITS[col]})" for col in MEASURE_KEYS}
 
     try:
-        # 右眼データの処理
         right_df = pd.DataFrame(right_measurements)
         if not right_df.empty:
-            right_df = right_df[common_columns + measure_columns]
+            right_df = right_df[common_columns + MEASURE_KEYS]
         else:
-            right_df = pd.DataFrame(columns=common_columns + measure_columns)
-            # データ型の変換
+            right_df = pd.DataFrame(columns=common_columns + MEASURE_KEYS)
             for col, dtype in dtypes.items():
                 if col in right_df.columns:
-                    right_df[col] = pd.to_numeric(right_df[col], errors='coerce') if dtype == float else right_df[
-                        col].astype(dtype)
+                    right_df[col] = pd.to_numeric(right_df[col], errors='coerce') if dtype == float else right_df[col].astype(dtype)
 
-        # 左眼データの処理
         left_df = pd.DataFrame(left_measurements)
         if not left_df.empty:
-            left_df = left_df[common_columns + measure_columns]
+            left_df = left_df[common_columns + MEASURE_KEYS]
         else:
-            left_df = pd.DataFrame(columns=common_columns + measure_columns)
-            # データ型の変換
+            left_df = pd.DataFrame(columns=common_columns + MEASURE_KEYS)
             for col, dtype in dtypes.items():
                 if col in left_df.columns:
-                    left_df[col] = pd.to_numeric(left_df[col], errors='coerce') if dtype == float else left_df[
-                        col].astype(dtype)
-
-        # 列名に単位を追加
-        column_rename: Dict[str, str] = {}
-        for col in measure_columns:
-            if col in units:
-                column_rename[col] = f"{col} ({units[col]})"
+                    left_df[col] = pd.to_numeric(left_df[col], errors='coerce') if dtype == float else left_df[col].astype(dtype)
 
         right_df = right_df.rename(columns=column_rename)  # type: ignore[call-overload]
         left_df = left_df.rename(columns=column_rename)  # type: ignore[call-overload]
 
-        # データの結合
         combined_df = pd.concat([right_df, left_df], ignore_index=True)
-
         return combined_df
 
     except Exception as e:
         logging.error(f"データフレーム作成中にエラーが発生: {str(e)}")
-        return pd.DataFrame(columns=common_columns + measure_columns)
+        return pd.DataFrame(columns=common_columns + MEASURE_KEYS)
 
 
 def main():
     config = ConfigManager()
     right_directory = config.config.get('Paths', 'Right_ICLSIZE_path')
     left_directory = config.config.get('Paths', 'Left_ICLSIZE_path')
-    output_base = config.config.get('Paths', 'output_path')
-    output_path = str(Path(output_base) / 'ICLSIZE_data.csv')
+    output_path = str(Path(config.config.get('Paths', 'output_path')) / 'ICLSIZE_data.csv')
 
     try:
-        if os.path.exists(output_path):
-            os.remove(output_path)
+        output = Path(output_path)
+        if output.exists():
+            output.unlink()
 
         print("\n=== 右眼画像の処理を開始 ===")
         right_measurements = process_directory(right_directory, 'R', config)
@@ -239,12 +175,8 @@ def main():
 
         if right_measurements or left_measurements:
             df = create_separated_dataframe(right_measurements, left_measurements)
-
             if not df.empty:
-                # CSVファイルのディレクトリが存在することを確認
-                Path(output_path).parent.mkdir(parents=True, exist_ok=True)
-
-                # CSVファイルへの出力
+                output.parent.mkdir(parents=True, exist_ok=True)
                 df.to_csv(output_path, index=False, encoding='utf-8-sig')
                 print(f'\n処理完了: 合計{len(right_measurements) + len(left_measurements)}件のファイルを処理しました')
                 print(f'出力ファイル: {output_path}')
@@ -255,7 +187,7 @@ def main():
             logging.warning('処理可能な画像ファイルが見つかりませんでした')
             print('\nエラー: 処理可能な画像ファイルが見つかりませんでした')
 
-    except Exception as e:
+    except OSError as e:
         logging.error(f'エラーが発生しました: {str(e)}')
         print(f'エラー: {str(e)}')
 
