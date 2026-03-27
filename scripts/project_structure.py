@@ -8,17 +8,17 @@ class ProjectStructureGenerator:
     def __init__(self):
         self.ignore_patterns = {
             '__pycache__', '*.pyc', '*.pyo', '*.pyd', '.pytest_cache',
-            '*.egg-info', 'dist', 'build', '.tox', '.coverage', 'htmlcov',
-            '.venv', 'venv', '.env', 'env', 'tests',
+            '*.egg-info', 'dist', '.tox', '.coverage', 'htmlcov','.claude','.serena','alembic','scripts',
+            '.venv', 'venv', '.env', 'env', 'tests','nul','logs','assets',
             '.vscode', '.idea', '*.swp', '*.swo', '*~',
             '.git', '.gitignore', '.hg', '.svn',
-            '.DS_Store', 'Thumbs.db', 'desktop.ini','pytest.ini',
-            'node_modules', '.npm',
-            '*.log', '*.tmp', '.cache', 'project_structure.txt'
+            '.DS_Store', 'Thumbs.db', 'desktop.ini','pytest.ini','*.lock',
+            'node_modules', '.npm', 'package-lock.json',
+            '*.tmp', '.cache', 'CLAUDE.md','crash_log.txt',
         }
 
         self.important_files = {
-            'README.txt', 'requirements.txt',
+            'DEVELOPMENT.md', 'requirements.txt',
             'setup.py', 'pyproject.toml', 'Dockerfile',
             'config.ini', 'alembic.ini', '.env', 'Procfile'
         }

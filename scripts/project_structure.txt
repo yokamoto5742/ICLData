@@ -1,22 +1,14 @@
 ============================================================
-プロジェクト構造: ICLdata
-パス: C:\Users\yokam\PycharmProjects\ICLdata
-生成日時: 2025-07-26 15:36:05
+プロジェクト構造: ICLData
+パス: C:\Users\yokam\PycharmProjects\ICLData
+生成日時: 2026-03-27 15:19:02
 ============================================================
 
-└── ICLdata
+└── ICLData
     ├── app
     │   └── __init__.py
-    ├── assets
-    │   ├── ICLData.ico
-    │   └── ICLData.png
     ├── docs
-    │   ├── LICENSE
-    │   └── README.md
-    ├── scripts
-    │   ├── __init__.py
-    │   ├── project_structure.py
-    │   └── version_manager.py
+    │   └── LICENSE
     ├── service
     │   ├── __init__.py
     │   ├── csv_data_importer.py
@@ -26,7 +18,9 @@
     ├── utils
     │   ├── config.ini
     │   └── config_manager.py
-    ├── widgets
-    │   └── __init__.py
     ├── requirements.txt
-    └── main.py
+    ├── build.py
+    ├── CLAUDE.md
+    ├── main.py
+    ├── pyrightconfig.json
+    └── README.md

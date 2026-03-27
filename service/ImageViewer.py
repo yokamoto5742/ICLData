@@ -1,9 +1,9 @@
 import os
 import glob
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QLabel, QScrollArea,
-                             QSizePolicy, QMessageBox, QPushButton, QVBoxLayout,
+                             QMessageBox, QPushButton, QVBoxLayout,
                              QHBoxLayout, QWidget)
-from PyQt6.QtGui import QPixmap, QImage, QImageReader, QKeyEvent, QShortcut
+from PyQt6.QtGui import QPixmap, QImage, QImageReader, QShortcut
 from PyQt6.QtCore import Qt, QSize
 from utils.config_manager import ConfigManager
 
@@ -148,9 +148,9 @@ class ImageViewer(QMainWindow):
         if self.current_index > 0:
             self.show_image(self.current_index - 1)
 
-    def resizeEvent(self, event):
+    def resizeEvent(self, a0):  # type: ignore[override]
         """ウィンドウリサイズ時の処理"""
-        super().resizeEvent(event)
+        super().resizeEvent(a0)
         self.update_image_display()
 
 

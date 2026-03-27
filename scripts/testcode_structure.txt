@@ -1,0 +1,13 @@
+============================================================
+テストファイル一覧: tests
+パス: C:\Users\yokam\PycharmProjects\ICLData\tests
+生成日時: 2026-03-27 15:19:31
+============================================================
+
+└── tests
+    ├── test_app_screen_capture.py
+    ├── test_app_window.py
+    ├── test_main.py
+    ├── test_service_file.py
+    ├── test_service_ocr.py
+    └── test_service_text.py

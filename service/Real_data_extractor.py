@@ -1,12 +1,12 @@
 import cv2
+import logging
 import os
 import numpy as np
 import pandas as pd
 import pytesseract
-from typing import Dict, List, Tuple, Optional
 from pathlib import Path
+from typing import Dict, List, Mapping, Optional, Tuple, cast
 from utils.config_manager import ConfigManager
-import logging
 
 logging.basicConfig(level=logging.INFO)
 
@@ -163,7 +163,7 @@ def process_directory(directory_path: str, eye_side: str, config: ConfigManager)
 
     return measurements_list
 
-def print_measurements(measurements: Dict[str, str]) -> None:
+def print_measurements(measurements: Mapping[str, str | None]) -> None:
     units = {
         'Ks': 'D',
         'Kf': 'D',
@@ -222,13 +222,13 @@ def create_separated_dataframe(right_measurements: List[Dict], left_measurements
         left_df = pd.DataFrame(columns=common_columns + measure_columns + ['種別'])  # ここを修正
 
     # 列名に単位を追加
-    column_rename = {}
+    column_rename: Dict[str, str] = {}
     for col in measure_columns:
         if col in units:
             column_rename[col] = f"{col} ({units[col]})"
 
-    right_df = right_df.rename(columns=column_rename)
-    left_df = left_df.rename(columns=column_rename)
+    right_df = right_df.rename(columns=column_rename)  # type: ignore[call-overload]
+    left_df = left_df.rename(columns=column_rename)  # type: ignore[call-overload]
 
     # 右眼の採用値を計算
     right_selected = None
@@ -241,11 +241,13 @@ def create_separated_dataframe(right_measurements: List[Dict], left_measurements
         if median_rows_right.empty:
             # 偶数件数でAvgKの中央値がいずれの行とも一致しない場合、最近傍行を選択
             right_df['AvgK_diff'] = abs(right_df['AvgK (D)'] - median_avgk_right)
-            right_selected = right_df.loc[right_df['AvgK_diff'].idxmin()].drop('AvgK_diff')
+            min_idx = right_df['AvgK_diff'].idxmin()  # type: ignore[union-attr]
+            right_selected = right_df.loc[min_idx].drop('AvgK_diff')
         elif len(median_rows_right) > 1:
             median_cyl_right = right_df['CYL (D)'].median()
             median_rows_right['CYL_diff'] = abs(median_rows_right['CYL (D)'] - median_cyl_right)
-            right_selected = median_rows_right.loc[median_rows_right['CYL_diff'].idxmin()].drop('CYL_diff')
+            min_idx = median_rows_right['CYL_diff'].idxmin()  # type: ignore[union-attr]
+            right_selected = median_rows_right.loc[min_idx].drop('CYL_diff')
         else:
             right_selected = median_rows_right.iloc[0]
 
@@ -260,11 +262,13 @@ def create_separated_dataframe(right_measurements: List[Dict], left_measurements
         if median_rows_left.empty:
             # 偶数件数でAvgKの中央値がいずれの行とも一致しない場合、最近傍行を選択
             left_df['AvgK_diff'] = abs(left_df['AvgK (D)'] - median_avgk_left)
-            left_selected = left_df.loc[left_df['AvgK_diff'].idxmin()].drop('AvgK_diff')
+            min_idx = left_df['AvgK_diff'].idxmin()  # type: ignore[union-attr]
+            left_selected = left_df.loc[min_idx].drop('AvgK_diff')
         elif len(median_rows_left) > 1:
             median_cyl_left = left_df['CYL (D)'].median()
             median_rows_left['CYL_diff'] = abs(median_rows_left['CYL (D)'] - median_cyl_left)
-            left_selected = median_rows_left.loc[median_rows_left['CYL_diff'].idxmin()].drop('CYL_diff')
+            min_idx = median_rows_left['CYL_diff'].idxmin()  # type: ignore[union-attr]
+            left_selected = median_rows_left.loc[min_idx].drop('CYL_diff')
         else:
             left_selected = median_rows_left.iloc[0]
 
@@ -292,19 +296,23 @@ def create_separated_dataframe(right_measurements: List[Dict], left_measurements
         final_dfs.append(left_selected_df)
 
     # 全てのデータフレームを結合
-    combined_df = pd.concat(final_dfs, ignore_index=True)
+    if final_dfs:
+        combined_df = cast(pd.DataFrame, pd.concat(final_dfs, ignore_index=True))
+    else:
+        combined_df = pd.DataFrame()
 
     # 計算用の一時列を削除
     if 'AvgK_diff' in combined_df.columns:
-        combined_df = combined_df.drop(columns=['AvgK_diff'])
+        combined_df = cast(pd.DataFrame, combined_df.drop(columns=['AvgK_diff']))
     if 'CYL_diff' in combined_df.columns:
-        combined_df = combined_df.drop(columns=['CYL_diff'])
+        combined_df = cast(pd.DataFrame, combined_df.drop(columns=['CYL_diff']))
 
     # データ種別列を最後に移動
     cols = combined_df.columns.tolist()
-    cols.remove('種別')
-    cols.append('種別')
-    combined_df = combined_df[cols]
+    if '種別' in cols:
+        cols.remove('種別')
+        cols.append('種別')
+        combined_df = cast(pd.DataFrame, combined_df[cols])
 
     return combined_df
 

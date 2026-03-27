@@ -1,12 +1,12 @@
 import cv2
+import logging
+import os
 import numpy as np
 import pandas as pd
 import pytesseract
-from typing import Dict, List, Optional
 from pathlib import Path
+from typing import Dict, List, Mapping, Optional
 from utils.config_manager import ConfigManager
-import logging
-import os
 
 logging.basicConfig(level=logging.INFO)
 
@@ -121,7 +121,7 @@ def process_directory(directory_path: str, eye_side: str, config: ConfigManager)
     return measurements_list
 
 
-def print_measurements(measurements: Dict[str, str]) -> None:
+def print_measurements(measurements: Mapping[str, str | None]) -> None:
     units = {
         'CCT': 'μm',
         'WTW': 'mm',
@@ -200,13 +200,13 @@ def create_separated_dataframe(right_measurements: List[Dict], left_measurements
                         col].astype(dtype)
 
         # 列名に単位を追加
-        column_rename = {}
+        column_rename: Dict[str, str] = {}
         for col in measure_columns:
             if col in units:
                 column_rename[col] = f"{col} ({units[col]})"
 
-        right_df = right_df.rename(columns=column_rename)
-        left_df = left_df.rename(columns=column_rename)
+        right_df = right_df.rename(columns=column_rename)  # type: ignore[call-overload]
+        left_df = left_df.rename(columns=column_rename)  # type: ignore[call-overload]
 
         # データの結合
         combined_df = pd.concat([right_df, left_df], ignore_index=True)

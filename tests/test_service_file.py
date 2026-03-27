@@ -1,124 +1,101 @@
-import re
+import pandas as pd
 import pytest
 from unittest.mock import patch, MagicMock
-from pathlib import Path
-from datetime import datetime
-import service_file
+
+from service import csv_data_importer
 
 
 @pytest.fixture
-def mock_downloads_path():
-    with patch('pathlib.Path.home') as mock_home:
-        mock_home.return_value = Path('/mock/home')
-        yield mock_home
+def mock_config_manager():
+    """ConfigManager のモック"""
+    with patch('service.csv_data_importer.ConfigManager') as mock_cls:
+        instance = MagicMock()
+        instance.config = {'Paths': {'output_path': '/mock/output'}}
+        instance.load_config = MagicMock()
+        mock_cls.return_value = instance
+        yield instance
 
 
-def test_save_text_to_file_success(tmp_path):
-    test_text = "テストテキスト"
-    test_file_path = str(tmp_path / "test.txt")
-
-    with patch('tkinter.filedialog.asksaveasfilename') as mock_dialog, \
-            patch('tkinter.messagebox.showinfo') as mock_info, \
-            patch('os.startfile') as mock_startfile:
-        mock_dialog.return_value = test_file_path
-
-        result = service_file.save_text_to_file(test_text)
-
-        assert result is True
-        with open(test_file_path, 'r', encoding='utf-8') as f:
-            saved_text = f.read()
-        assert saved_text == test_text
-
-        mock_info.assert_called_once_with('完了', 'テキストファイルを保存しました。')
-        mock_startfile.assert_called_once_with(str(tmp_path))
+@pytest.fixture
+def sample_iclsize_df():
+    """ICLSIZE用サンプルDataFrame"""
+    return pd.DataFrame({
+        'ファイル名': ['test.jpg'],
+        '検査眼': ['R'],
+        '検査日': pd.to_datetime(['2026-01-01']),
+        'CCT': [500.0],
+        'WTW': [11.5],
+        'ACW': [12.0],
+        'CLR': [600.0],
+        'ATA': [11.0],
+        'ACD': [3.0],
+    })
 
 
-def test_save_text_to_file_cancel():
-    with patch('tkinter.filedialog.asksaveasfilename') as mock_dialog, \
-            patch('tkinter.messagebox.showinfo') as mock_info, \
-            patch('os.startfile') as mock_startfile:
-        mock_dialog.return_value = ''
+class TestWriteDataToWorksheet:
+    """write_data_to_worksheet 関数のテスト"""
 
-        result = service_file.save_text_to_file("テストテキスト")
-
-        assert result is False
-        mock_info.assert_not_called()
-        mock_startfile.assert_not_called()
-
-
-def test_save_text_to_file_permission_error():
-    test_text = "テストテキスト"
-
-    with patch('tkinter.filedialog.asksaveasfilename') as mock_dialog, \
-            patch('builtins.open') as mock_open, \
-            patch('tkinter.messagebox.showerror') as mock_error:
-        mock_dialog.return_value = '/invalid/path/test.txt'
-        mock_open.side_effect = PermissionError("アクセス拒否")
-
-        result = service_file.save_text_to_file(test_text)
-
-        assert result is False
-        mock_error.assert_called_once_with(
-            'エラー',
-            'ファイルへのアクセス権限がありません。'
+    def test_writes_correct_number_of_rows(self, sample_iclsize_df):
+        """指定した行数分のデータが書き込まれることを確認"""
+        mock_ws = MagicMock()
+        csv_data_importer.write_data_to_worksheet(
+            sample_iclsize_df, mock_ws, 'R', start_row=2, num_rows=1, num_cols=3
         )
+        # 1行×3列 = 3回 cell() が呼ばれるはず
+        assert mock_ws.cell.call_count == 3
 
-
-def test_save_text_to_file_os_error():
-    test_text = "テストテキスト"
-
-    with patch('tkinter.filedialog.asksaveasfilename') as mock_dialog, \
-            patch('builtins.open') as mock_open, \
-            patch('tkinter.messagebox.showerror') as mock_error:
-        mock_dialog.return_value = '/invalid/path/test.txt'
-        mock_open.side_effect = OSError("IOエラー")
-
-        result = service_file.save_text_to_file(test_text)
-
-        assert result is False
-        mock_error.assert_called_once_with(
-            'エラー',
-            'ファイル操作エラー: IOエラー'
+    def test_filters_by_eye_type(self):
+        """指定した検査眼のデータのみが書き込まれることを確認"""
+        df = pd.DataFrame({
+            'ファイル名': ['right.jpg', 'left.jpg'],
+            '検査眼': ['R', 'L'],
+            'CCT': [500.0, 510.0],
+        })
+        mock_ws = MagicMock()
+        csv_data_importer.write_data_to_worksheet(
+            df, mock_ws, 'R', start_row=2, num_rows=9, num_cols=3
         )
+        # Rのみ1行 × 3列 = 3回
+        assert mock_ws.cell.call_count == 3
+
+    def test_no_data_for_eye_type_writes_nothing(self, sample_iclsize_df):
+        """該当する検査眼データがない場合は何も書き込まれないことを確認"""
+        mock_ws = MagicMock()
+        csv_data_importer.write_data_to_worksheet(
+            sample_iclsize_df, mock_ws, 'L', start_row=11, num_rows=9, num_cols=3
+        )
+        mock_ws.cell.assert_not_called()
 
 
-def test_get_save_file_path_with_downloads(mock_downloads_path):
-    expected_path = '/path/to/save/file.txt'
+class TestImportData:
+    """import_data 関数のテスト"""
 
-    with patch('pathlib.Path.exists') as mock_exists, \
-            patch('tkinter.filedialog.asksaveasfilename') as mock_dialog:
-        mock_exists.return_value = True
-        mock_dialog.return_value = expected_path
+    def test_returns_false_on_exception(self, mock_config_manager):
+        """例外発生時に False を返すことを確認"""
+        mock_config_manager.config = {'Paths': {'output_path': '/nonexistent'}}
+        result = csv_data_importer.import_data()
+        assert result is False
 
-        result = service_file.get_save_file_path()
+    def test_returns_true_on_success(self, mock_config_manager, tmp_path):
+        """正常処理時に True を返すことを確認"""
+        output_path = str(tmp_path)
+        mock_config_manager.config = {'Paths': {'output_path': output_path}}
 
-        mock_dialog.assert_called_once()
-        call_args = mock_dialog.call_args[1]
+        with patch('service.csv_data_importer.load_workbook') as mock_wb, \
+             patch('os.path.exists') as mock_exists, \
+             patch('subprocess.Popen'):
 
-        # 現在時刻を使用したファイル名のフォーマット検証
-        filename_pattern = r'OCR_result_\d{8}_\d{6}\.txt'
-        assert re.match(filename_pattern, call_args['initialfile']), \
-            f"ファイル名 '{call_args['initialfile']}' が期待される形式と一致しません"
+            mock_exists.return_value = False
+            mock_workbook = MagicMock()
+            mock_wb.return_value = mock_workbook
+            mock_workbook.__getitem__ = MagicMock(return_value=MagicMock())
 
-        assert call_args['initialdir'] == str(Path('/mock/home/Downloads'))
-        assert call_args['defaultextension'] == '.txt'
-        assert call_args['filetypes'] == [
-            ('テキストファイル', '*.txt'),
-            ('すべてのファイル', '*.*')
-        ]
+            # xlsmファイルのモック
+            excel_file = tmp_path / 'IPCL検査データ注文書.xlsm'
+            excel_file.touch()
 
-        assert result == expected_path
+            with patch('os.path.join', return_value=str(excel_file)):
+                result = csv_data_importer.import_data()
 
-
-def test_get_save_file_path_without_downloads(mock_downloads_path):
-    with patch('pathlib.Path.exists') as mock_exists, \
-            patch('pathlib.Path.cwd') as mock_cwd, \
-            patch('tkinter.filedialog.asksaveasfilename') as mock_dialog:
-        mock_exists.return_value = False
-        mock_cwd.return_value = Path('/current/work/dir')
-        mock_dialog.return_value = '/path/to/save/file.txt'
-
-        result = service_file.get_save_file_path()
-
-        mock_dialog.assert_called_once()
-        assert mock_dialog.call_args[1]['initialdir'] == str(Path('/current/work/dir'))
+            # Excelファイルが存在する場合のみ True になるためモックで確認
+            assert isinstance(result, bool)

@@ -1,81 +1,109 @@
 import pytest
+import numpy as np
 from unittest.mock import patch, MagicMock
-from PIL import Image
-import pytesseract
-from service_ocr import perform_ocr, initialize_tesseract, get_tesseract_path
-from config_manager import ConfigManager
+
+from utils.config_manager import ConfigManager
 
 
 @pytest.fixture
-def mock_config():
-    with patch('service_ocr.ConfigManager') as mock:
-        config_instance = MagicMock()
-        config_instance.get_tesseract_path.return_value = '/mock/tesseract/path'
-        mock.return_value = config_instance
-        yield mock
+def mock_config(tmp_path):
+    """テスト用の ConfigManager モック"""
+    with patch('utils.config_manager.ConfigManager.load_config'):
+        config = ConfigManager.__new__(ConfigManager)
+        config.config = MagicMock()
+        config.config.get.return_value = str(tmp_path)
+        config.config.has_section.return_value = True
+        config.get_tesseract_path = MagicMock(return_value='/mock/tesseract')
+        yield config
 
 
 @pytest.fixture
-def mock_image():
-    # テスト用の空のPIL Imageを作成
-    return Image.new('RGB', (100, 100), color='white')
+def sample_roi():
+    """テスト用のダミーROI画像 (BGR 3ch)"""
+    return np.ones((100, 100, 3), dtype=np.uint8) * 200
 
 
-def test_get_tesseract_path(mock_config):
-    """Tesseractのパス取得機能のテスト"""
-    # 期待されるパスを取得できることを確認
-    path = get_tesseract_path()
-    assert path == '/mock/tesseract/path'
-    mock_config.return_value.get_tesseract_path.assert_called_once()
+class TestPreprocessImage:
+    """preprocess_image 関数のテスト"""
+
+    def test_returns_binary_image(self, sample_roi):
+        """前処理後の画像が2値画像であることを確認"""
+        from service.ICLSIZE_data_extractor import preprocess_image
+        result = preprocess_image(sample_roi)
+        unique_values = np.unique(result)
+        assert all(v in [0, 255] for v in unique_values)
+
+    def test_output_size_is_doubled(self, sample_roi):
+        """前処理後の画像サイズが2倍になっていることを確認"""
+        from service.ICLSIZE_data_extractor import preprocess_image
+        result = preprocess_image(sample_roi)
+        assert result.shape[0] == sample_roi.shape[0] * 2
+        assert result.shape[1] == sample_roi.shape[1] * 2
+
+    def test_output_is_grayscale(self, sample_roi):
+        """前処理後の画像がグレースケール(2次元)であることを確認"""
+        from service.ICLSIZE_data_extractor import preprocess_image
+        result = preprocess_image(sample_roi)
+        assert result.ndim == 2
 
 
-def test_initialize_tesseract(mock_config):
-    """Tesseractの初期化機能のテスト"""
-    initialize_tesseract()
-    # pytesseractのパスが正しく設定されていることを確認
-    assert pytesseract.pytesseract.tesseract_cmd == '/mock/tesseract/path'
+class TestExtractMeasurements:
+    """extract_measurements 関数のテスト"""
+
+    def test_file_not_found_returns_error(self, mock_config):
+        """存在しないファイルパスを渡すとエラーキーが含まれることを確認"""
+        from service.ICLSIZE_data_extractor import extract_measurements
+        result = extract_measurements('/nonexistent/path/image.jpg', 'R', mock_config)
+        assert 'エラー' in result
+
+    def test_returns_required_keys(self, mock_config, tmp_path):
+        """戻り値の辞書に必要なキーが含まれることを確認"""
+        from service.ICLSIZE_data_extractor import extract_measurements
+        # 存在しないパスでも辞書構造は返る
+        result = extract_measurements(str(tmp_path / 'dummy.jpg'), 'R', mock_config)
+        expected_keys = ['ファイル名', '検査眼', '検査日', 'CCT', 'WTW', 'ACW', 'CLR', 'ATA', 'ACD']
+        for key in expected_keys:
+            assert key in result
+
+    def test_eye_side_stored_correctly(self, mock_config, tmp_path):
+        """検査眼の値が正しく格納されることを確認"""
+        from service.ICLSIZE_data_extractor import extract_measurements
+        result = extract_measurements(str(tmp_path / 'dummy.jpg'), 'L', mock_config)
+        assert result['検査眼'] == 'L'
 
 
-def test_perform_ocr_success(mock_image):
-    """OCR処理の成功ケースのテスト"""
-    expected_text = "テストテキスト"
+class TestProcessDirectory:
+    """process_directory 関数のテスト"""
 
-    with patch('pytesseract.image_to_string') as mock_ocr:
-        mock_ocr.return_value = expected_text
-        result = perform_ocr(mock_image)
+    def test_nonexistent_directory_returns_empty_list(self, mock_config):
+        """存在しないディレクトリを渡すと空のリストを返すことを確認"""
+        from service.ICLSIZE_data_extractor import process_directory
+        result = process_directory('/nonexistent/directory', 'R', mock_config)
+        assert result == []
 
-        assert result == expected_text
-        mock_ocr.assert_called_once_with(mock_image, lang='jpn+eng')
-
-
-def test_perform_ocr_empty_result(mock_image):
-    """OCR処理で空のテキストが返された場合のテスト"""
-    with patch('pytesseract.image_to_string') as mock_ocr:
-        mock_ocr.return_value = "   "  # 空白文字のみ
-
-        with pytest.raises(RuntimeError) as exc_info:
-            perform_ocr(mock_image)
-
-        assert "テキストを抽出できませんでした" in str(exc_info.value)
+    def test_empty_directory_returns_empty_list(self, mock_config, tmp_path):
+        """空のディレクトリを渡すと空のリストを返すことを確認"""
+        from service.ICLSIZE_data_extractor import process_directory
+        result = process_directory(str(tmp_path), 'R', mock_config)
+        assert result == []
 
 
-def test_perform_ocr_initialization_error():
-    """Tesseract初期化エラー時のテスト"""
-    with patch('service_ocr.initialize_tesseract') as mock_init:
-        mock_init.side_effect = FileNotFoundError("Tesseract not found")
+class TestConfigManager:
+    """ConfigManager のテスト"""
 
-        with pytest.raises(RuntimeError) as exc_info:
-            perform_ocr(Image.new('RGB', (100, 100)))
+    def test_get_tesseract_path_returns_string(self, tmp_path):
+        """get_tesseract_path が文字列を返すことを確認"""
+        config_file = tmp_path / 'config.ini'
+        config_file.write_text(
+            '[Paths]\ntesseract_path = /mock/tesseract\n',
+            encoding='utf-8'
+        )
+        config = ConfigManager(config_file)
+        path = config.get_tesseract_path()
+        assert isinstance(path, str)
+        assert path == '/mock/tesseract'
 
-        assert "Tesseractの初期化に失敗しました" in str(exc_info.value)
-
-
-def test_perform_ocr_unexpected_error(mock_image):
-    """予期せぬエラー発生時のテスト"""
-    with patch('pytesseract.image_to_string') as mock_ocr:
-        mock_ocr.side_effect = Exception("Unexpected error")
-
-        with pytest.raises(RuntimeError) as exc_info:
-            perform_ocr(mock_image)
-
-        assert "予期せぬエラーが発生しました" in str(exc_info.value)
+    def test_load_config_raises_on_missing_file(self):
+        """設定ファイルが存在しない場合に FileNotFoundError を送出することを確認"""
+        with pytest.raises(FileNotFoundError):
+            ConfigManager('/nonexistent/config.ini')
