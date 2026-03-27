@@ -161,7 +161,7 @@ PyInstallerで`dist/ICLData.exe`を生成します。config.ini・ICLData.icoを
 
 ## バージョン情報
 
-- **現在のバージョン**: app/__init__.pyで定義
+- **現在のバージョン**: 1.0.1
 - **最終更新日**: 2026年3月27日
 
 ## ライセンス
