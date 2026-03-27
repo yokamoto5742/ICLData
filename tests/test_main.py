@@ -23,7 +23,9 @@ def test_last_updated_format():
 
 @patch('main.QApplication')
 @patch('main.MainWindow')
-def test_main_creates_window(mock_main_window, mock_qapp):
+@patch('main.ConfigManager')
+@patch('main.base_extractor')
+def test_main_creates_window(mock_base_extractor, mock_config_manager, mock_main_window, mock_qapp):
     """mainエントリポイントがMainWindowを生成することを確認するテスト"""
     mock_app_instance = Mock()
     mock_qapp.return_value = mock_app_instance

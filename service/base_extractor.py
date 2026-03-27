@@ -1,11 +1,33 @@
 import cv2
 import logging
 import numpy as np
+import pandas as pd
+import pytesseract
+
 from pathlib import Path
 from typing import Callable, Dict, List, Mapping, Optional
+
 from utils.config_manager import ConfigManager
 
 JPEG_EXTENSIONS = {'.jpg', '.jpeg'}
+
+
+def setup_tesseract(config: ConfigManager) -> None:
+    pytesseract.pytesseract.tesseract_cmd = config.get_tesseract_path()
+
+
+def build_measurement_dataframe(
+    measurements: List[Dict],
+    common_columns: List[str],
+    measure_keys: List[str],
+    units: Dict[str, str],
+) -> pd.DataFrame:
+    column_rename = {col: f"{col} ({units[col]})" for col in measure_keys}
+    renamed_cols = common_columns + [f"{col} ({units[col]})" for col in measure_keys]
+    if not measurements:
+        return pd.DataFrame(columns=renamed_cols)
+    df = pd.DataFrame(measurements)[common_columns + measure_keys]
+    return df.rename(columns=column_rename)  # type: ignore[call-overload]
 
 
 def preprocess_image(roi: np.ndarray) -> np.ndarray:
@@ -42,7 +64,8 @@ def process_directory(
     config: ConfigManager,
     extract_fn: Callable[[str, str, ConfigManager], Dict[str, Optional[str]]],
     units: dict,
-    measure_keys: Optional[List[str]] = None
+    measure_keys: Optional[List[str]] = None,
+    progress_callback: Optional[Callable[[str], None]] = None,
 ) -> List[Dict[str, Optional[str]]]:
     measurements_list = []
     directory = Path(directory_path)
@@ -60,6 +83,8 @@ def process_directory(
                     logging.warning(f"測定値が取得できませんでした: {file_path.name}")
                 measurements_list.append(measurements)
                 print_measurements(measurements, units)
+                if progress_callback:
+                    progress_callback(file_path.name)
             except Exception as e:
                 logging.error(f'エラー ({eye_side} - {file_path.name}): {str(e)}', exc_info=True)
 

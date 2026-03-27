@@ -3,9 +3,15 @@ import logging
 import numpy as np
 import pandas as pd
 import pytesseract
+
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple, cast
-from service.base_extractor import preprocess_image, process_directory as _process_directory
+from typing import Callable, Dict, List, Optional, Tuple, cast
+
+from service.base_extractor import (
+    build_measurement_dataframe,
+    preprocess_image,
+    process_directory as _process_directory,
+)
 from utils.config_manager import ConfigManager
 
 logging.basicConfig(level=logging.INFO)
@@ -73,8 +79,6 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
 
         modified_time = image_path_obj.stat().st_mtime
         measurements['検査日'] = pd.Timestamp.fromtimestamp(modified_time).strftime('%Y/%m/%d')
-
-        pytesseract.pytesseract.tesseract_cmd = config.get_tesseract_path()
 
         image = cv2.imread(str(image_path_obj))
         if image is None:
@@ -151,30 +155,29 @@ def select_representative_row(df: pd.DataFrame) -> Optional[pd.Series]:
         return median_rows.iloc[0]
 
 
-def process_directory(directory_path: str, eye_side: str, config: ConfigManager) -> List[Dict[str, Optional[str]]]:
-    return _process_directory(directory_path, eye_side, config, extract_measurements, UNITS)
+def process_directory(
+    directory_path: str,
+    eye_side: str,
+    config: ConfigManager,
+    progress_callback: Optional[Callable[[str], None]] = None,
+) -> List[Dict[str, Optional[str]]]:
+    return _process_directory(
+        directory_path, eye_side, config, extract_measurements, UNITS, None, progress_callback
+    )
 
 
-def create_separated_dataframe(right_measurements: List[Dict], left_measurements: List[Dict]) -> pd.DataFrame:
+def create_separated_dataframe(
+    right_measurements: List[Dict], left_measurements: List[Dict]
+) -> pd.DataFrame:
     common_columns = ['ファイル名', '検査眼', '検査日']
-    column_rename: Dict[str, str] = {col: f"{col} ({UNITS[col]})" for col in MEASURE_KEYS}
 
-    right_df = pd.DataFrame(right_measurements)
+    right_df = build_measurement_dataframe(right_measurements, common_columns, MEASURE_KEYS, UNITS)
+    left_df = build_measurement_dataframe(left_measurements, common_columns, MEASURE_KEYS, UNITS)
+
     if not right_df.empty:
-        right_df = right_df[common_columns + MEASURE_KEYS]
         right_df.insert(0, '種別', '元データ')
-    else:
-        right_df = pd.DataFrame(columns=common_columns + MEASURE_KEYS + ['種別'])
-
-    left_df = pd.DataFrame(left_measurements)
     if not left_df.empty:
-        left_df = left_df[common_columns + MEASURE_KEYS]
         left_df.insert(0, '種別', '元データ')
-    else:
-        left_df = pd.DataFrame(columns=common_columns + MEASURE_KEYS + ['種別'])
-
-    right_df = right_df.rename(columns=column_rename)  # type: ignore[call-overload]
-    left_df = left_df.rename(columns=column_rename)  # type: ignore[call-overload]
 
     right_selected = select_representative_row(right_df)
     left_selected = select_representative_row(left_df)
@@ -193,10 +196,10 @@ def create_separated_dataframe(right_measurements: List[Dict], left_measurements
         left_selected_df['種別'] = '採用値'
         final_dfs.append(left_selected_df)
 
-    if final_dfs:
-        combined_df = cast(pd.DataFrame, pd.concat(final_dfs, ignore_index=True))
-    else:
-        combined_df = pd.DataFrame()
+    if not final_dfs:
+        return pd.DataFrame()
+
+    combined_df = cast(pd.DataFrame, pd.concat(final_dfs, ignore_index=True))
 
     for temp_col in ('AvgK_diff', 'CYL_diff'):
         if temp_col in combined_df.columns:
@@ -209,39 +212,3 @@ def create_separated_dataframe(right_measurements: List[Dict], left_measurements
         combined_df = cast(pd.DataFrame, combined_df[cols])
 
     return combined_df
-
-
-def main():
-    config = ConfigManager()
-    right_directory = config.config.get('Paths', 'Right_Real_path')
-    left_directory = config.config.get('Paths', 'Left_Real_path')
-    output_path = str(Path(config.config.get('Paths', 'output_path')) / 'Real_data.csv')
-
-    try:
-        output = Path(output_path)
-        if output.exists():
-            output.unlink()
-
-        print("\n=== 右眼画像の処理を開始 ===")
-        right_measurements = process_directory(right_directory, 'R', config)
-        print(f"\n右眼の処理完了: {len(right_measurements)}件のファイルを処理しました")
-
-        print("\n=== 左眼画像の処理を開始 ===")
-        left_measurements = process_directory(left_directory, 'L', config)
-        print(f"\n左眼の処理完了: {len(left_measurements)}件のファイルを処理しました")
-
-        if right_measurements or left_measurements:
-            df = create_separated_dataframe(right_measurements, left_measurements)
-            output.parent.mkdir(parents=True, exist_ok=True)
-            df.to_csv(output_path, index=False, encoding='utf-8-sig')
-            print(f'\n処理完了: 合計{len(right_measurements) + len(left_measurements)}件のファイルを処理しました')
-            print(f'出力ファイル: {output_path}')
-        else:
-            print('\nエラー: 処理可能な画像ファイルが見つかりませんでした')
-
-    except OSError as e:
-        logging.error(f'エラーが発生しました: {str(e)}')
-
-
-if __name__ == '__main__':
-    main()

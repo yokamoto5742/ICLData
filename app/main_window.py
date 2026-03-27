@@ -1,5 +1,5 @@
-import os
 import shutil
+
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
@@ -24,23 +24,24 @@ from app.styles import (
     SECONDARY_BUTTON_STYLE,
     SUCCESS_BUTTON_STYLE,
 )
-from service import ICLSIZE_data_extractor
+from service import extraction_service as _extraction_service
+from service import image_management_service as _image_management_service
 from service import ImageViewer
-from service import Real_data_extractor
 from service import csv_data_importer
 from utils.config_manager import ConfigManager
 
-
-def get_prefix_from_path(path: str) -> str:
-    parts = Path(path).parts
-    return f"{parts[-2]}_{parts[-1]}_"
+ExtractionService = _extraction_service.ExtractionService
+ImageManagementService = _image_management_service.ImageManagementService
+FOLDER_CONFIG_KEYS = _image_management_service.FOLDER_CONFIG_KEYS
+get_prefix_from_path = _image_management_service.get_prefix_from_path  # noqa: F401  再エクスポート
 
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, config: ConfigManager):
         super().__init__()
-        self.config_manager = ConfigManager()
-        self.backup_manager = BackupManager(self, self.config_manager)
+        self.config_manager = config
+        self.backup_manager = BackupManager(self, config)
+        self.image_service = ImageManagementService(config)
         self.init_ui()
         self.connect_signals()
 
@@ -178,57 +179,24 @@ class MainWindow(QMainWindow):
 
     def import_images(self, folder_type: str):
         try:
-            desktop_path = Path.home() / 'Desktop'
-            destination_path = Path(self.config_manager.config.get('Paths', f'{folder_type}_path'))
-
-            if not destination_path.exists():
-                QMessageBox.warning(self, "エラー", f"移動先のディレクトリが存在しません: {destination_path}")
-                return
-
-            prefix = get_prefix_from_path(str(destination_path))
-            moved_files = 0
-
-            for file_path in desktop_path.iterdir():
-                if file_path.suffix.lower() in ('.jpg', '.jpeg'):
-                    if file_path.stem.isdigit():
-                        new_filename = prefix + file_path.name
-                        shutil.move(str(file_path), str(destination_path / new_filename))
-                        moved_files += 1
-
+            moved_files = self.image_service.move_from_desktop(folder_type)
             QMessageBox.information(self, "完了", f"{moved_files}個のファイルを{folder_type}フォルダに移動しました")
-        except (FileNotFoundError, PermissionError, OSError, shutil.Error) as e:
+        except FileNotFoundError as e:
+            QMessageBox.warning(self, "エラー", str(e))
+        except (PermissionError, OSError, shutil.Error) as e:
             QMessageBox.critical(self, "エラー", f"画像の移動中にエラーが発生しました: {str(e)}")
 
     def return_to_desktop(self):
         try:
-            folders = {
-                "右眼 ICLSIZE": "Right_ICLSIZE_path",
-                "左眼 ICLSIZE": "Left_ICLSIZE_path",
-                "右眼 Real": "Right_Real_path",
-                "左眼 Real": "Left_Real_path"
-            }
-
             folder, ok = QInputDialog.getItem(
                 self, "フォルダ選択",
                 "復元元のフォルダを選択してください：",
-                folders.keys(),
+                list(FOLDER_CONFIG_KEYS.keys()),
                 0, False
             )
-
             if not ok:
                 return
-
-            source_path = Path(self.config_manager.config.get('Paths', folders[folder]))
-            desktop_path = Path.home() / 'Desktop'
-            prefix = get_prefix_from_path(str(source_path))
-            moved_files = 0
-
-            for file_path in source_path.iterdir():
-                if file_path.name.startswith(prefix) and file_path.suffix.lower() in ('.jpg', '.jpeg'):
-                    original_filename = file_path.name[len(prefix):]
-                    shutil.move(str(file_path), str(desktop_path / original_filename))
-                    moved_files += 1
-
+            moved_files = self.image_service.return_to_desktop(folder)
             QMessageBox.information(self, "完了", f"{moved_files}個のファイルをデスクトップに戻しました")
         except (FileNotFoundError, PermissionError, OSError, shutil.Error) as e:
             QMessageBox.critical(self, "エラー", f"画像の移動中にエラーが発生しました: {str(e)}")
@@ -236,10 +204,9 @@ class MainWindow(QMainWindow):
     def open_image_folder(self):
         try:
             image_path = Path(self.config_manager.config.get('Paths', 'ICLimage_path'))
-            if image_path.exists():
-                os.startfile(image_path)
-            else:
-                QMessageBox.warning(self, "警告", f"フォルダが見つかりません: {image_path}")
+            self.image_service.open_folder(image_path)
+        except FileNotFoundError as e:
+            QMessageBox.warning(self, "警告", str(e))
         except OSError as e:
             QMessageBox.critical(self, "エラー", f"フォルダ操作中にエラーが発生しました: {str(e)}")
 
@@ -253,27 +220,12 @@ class MainWindow(QMainWindow):
             progress.setAutoReset(True)
             progress.setCancelButton(None)
 
-            debug_dir = Path(self.config_manager.config.get('Paths', 'processed_path'))
-            if debug_dir.exists():
-                shutil.rmtree(debug_dir)
-            debug_dir.mkdir(exist_ok=True)
+            def on_progress(pct: int, filename: str) -> None:
+                progress.setLabelText(f"処理中: {filename}")
+                progress.setValue(pct)
 
-            progress.setLabelText("Real_dataを抽出中...")
-            progress.setValue(25)
-            if progress.wasCanceled():
-                return
-            Real_data_extractor.main()
-
-            progress.setValue(50)
-            if progress.wasCanceled():
-                return
-
-            progress.setLabelText("ICLSIZE_dataを抽出中...")
-            progress.setValue(75)
-            if progress.wasCanceled():
-                return
-            ICLSIZE_data_extractor.main()
-
+            service = ExtractionService(self.config_manager)
+            service.run(on_progress)
             progress.setValue(100)
 
             output_path = self.config_manager.config.get('Paths', 'output_path')

@@ -1,10 +1,16 @@
+import cv2
 import logging
 import pandas as pd
 import pytesseract
-import cv2
+
 from pathlib import Path
-from typing import Dict, List, Optional
-from service.base_extractor import preprocess_image, process_directory as _process_directory
+from typing import Callable, Dict, List, Optional, cast
+
+from service.base_extractor import (
+    build_measurement_dataframe,
+    preprocess_image,
+    process_directory as _process_directory,
+)
 from utils.config_manager import ConfigManager
 
 logging.basicConfig(level=logging.INFO)
@@ -59,8 +65,6 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
         modified_time = image_path_obj.stat().st_mtime
         measurements['検査日'] = pd.Timestamp.fromtimestamp(modified_time).strftime('%Y/%m/%d')
 
-        pytesseract.pytesseract.tesseract_cmd = config.get_tesseract_path()
-
         image = cv2.imread(str(image_path_obj))
         if image is None:
             raise ValueError(f"画像の読み込みに失敗しました: {image_path}")
@@ -105,92 +109,25 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
     return measurements
 
 
-def process_directory(directory_path: str, eye_side: str, config: ConfigManager) -> List[Dict[str, Optional[str]]]:
-    return _process_directory(directory_path, eye_side, config, extract_measurements, UNITS, MEASURE_KEYS)
+def process_directory(
+    directory_path: str,
+    eye_side: str,
+    config: ConfigManager,
+    progress_callback: Optional[Callable[[str], None]] = None,
+) -> List[Dict[str, Optional[str]]]:
+    return _process_directory(
+        directory_path, eye_side, config, extract_measurements, UNITS, MEASURE_KEYS, progress_callback
+    )
 
 
-def create_separated_dataframe(right_measurements: List[Dict], left_measurements: List[Dict]) -> pd.DataFrame:
+def create_separated_dataframe(
+    right_measurements: List[Dict], left_measurements: List[Dict]
+) -> pd.DataFrame:
     common_columns = ['ファイル名', '検査眼', '検査日']
-    dtypes = {
-        'ファイル名': str,
-        '検査眼': str,
-        '検査日': str,
-        'CCT': float,
-        'WTW': float,
-        'ACW': float,
-        'CLR': float,
-        'ATA': float,
-        'ACD': float
-    }
-    column_rename: Dict[str, str] = {col: f"{col} ({UNITS[col]})" for col in MEASURE_KEYS}
-
     try:
-        right_df = pd.DataFrame(right_measurements)
-        if not right_df.empty:
-            right_df = right_df[common_columns + MEASURE_KEYS]
-        else:
-            right_df = pd.DataFrame(columns=common_columns + MEASURE_KEYS)
-            for col, dtype in dtypes.items():
-                if col in right_df.columns:
-                    right_df[col] = pd.to_numeric(right_df[col], errors='coerce') if dtype == float else right_df[col].astype(dtype)
-
-        left_df = pd.DataFrame(left_measurements)
-        if not left_df.empty:
-            left_df = left_df[common_columns + MEASURE_KEYS]
-        else:
-            left_df = pd.DataFrame(columns=common_columns + MEASURE_KEYS)
-            for col, dtype in dtypes.items():
-                if col in left_df.columns:
-                    left_df[col] = pd.to_numeric(left_df[col], errors='coerce') if dtype == float else left_df[col].astype(dtype)
-
-        right_df = right_df.rename(columns=column_rename)  # type: ignore[call-overload]
-        left_df = left_df.rename(columns=column_rename)  # type: ignore[call-overload]
-
-        combined_df = pd.concat([right_df, left_df], ignore_index=True)
-        return combined_df
-
+        right_df = build_measurement_dataframe(right_measurements, common_columns, MEASURE_KEYS, UNITS)
+        left_df = build_measurement_dataframe(left_measurements, common_columns, MEASURE_KEYS, UNITS)
+        return cast(pd.DataFrame, pd.concat([right_df, left_df], ignore_index=True))
     except Exception as e:
         logging.error(f"データフレーム作成中にエラーが発生: {str(e)}")
         return pd.DataFrame(columns=common_columns + MEASURE_KEYS)
-
-
-def main():
-    config = ConfigManager()
-    right_directory = config.config.get('Paths', 'Right_ICLSIZE_path')
-    left_directory = config.config.get('Paths', 'Left_ICLSIZE_path')
-    output_path = str(Path(config.config.get('Paths', 'output_path')) / 'ICLSIZE_data.csv')
-
-    try:
-        output = Path(output_path)
-        if output.exists():
-            output.unlink()
-
-        print("\n=== 右眼画像の処理を開始 ===")
-        right_measurements = process_directory(right_directory, 'R', config)
-        print(f"\n右眼の処理完了: {len(right_measurements)}件のファイルを処理しました")
-
-        print("\n=== 左眼画像の処理を開始 ===")
-        left_measurements = process_directory(left_directory, 'L', config)
-        print(f"\n左眼の処理完了: {len(left_measurements)}件のファイルを処理しました")
-
-        if right_measurements or left_measurements:
-            df = create_separated_dataframe(right_measurements, left_measurements)
-            if not df.empty:
-                output.parent.mkdir(parents=True, exist_ok=True)
-                df.to_csv(output_path, index=False, encoding='utf-8-sig')
-                print(f'\n処理完了: 合計{len(right_measurements) + len(left_measurements)}件のファイルを処理しました')
-                print(f'出力ファイル: {output_path}')
-            else:
-                logging.warning('データフレームが空のため、CSVファイルは作成されませんでした')
-                print('警告: データが見つかりませんでした')
-        else:
-            logging.warning('処理可能な画像ファイルが見つかりませんでした')
-            print('\nエラー: 処理可能な画像ファイルが見つかりませんでした')
-
-    except OSError as e:
-        logging.error(f'エラーが発生しました: {str(e)}')
-        print(f'エラー: {str(e)}')
-
-
-if __name__ == '__main__':
-    main()

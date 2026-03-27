@@ -4,51 +4,27 @@ from unittest.mock import MagicMock, patch
 
 def make_main_window(tmp_path):
     """MainWindowインスタンスをモックで生成する"""
-    config_file = tmp_path / 'config.ini'
-    config_file.write_text(
-        '[Paths]\n'
-        'tesseract_path = /mock/tesseract\n'
-        'output_path = ' + str(tmp_path) + '\n'
-        'processed_path = ' + str(tmp_path / 'processed') + '\n'
-        'Right_ICLSIZE_path = ' + str(tmp_path / 'Right' / 'ICLSIZE') + '\n'
-        'Left_ICLSIZE_path = ' + str(tmp_path / 'Left' / 'ICLSIZE') + '\n'
-        'Right_Real_path = ' + str(tmp_path / 'Right' / 'Real') + '\n'
-        'Left_Real_path = ' + str(tmp_path / 'Left' / 'Real') + '\n'
-        'ICLimage_path = ' + str(tmp_path / 'ICLimage') + '\n',
-        encoding='utf-8'
-    )
+    from app.main_window import MainWindow
 
-    with patch('app.main_window.ConfigManager') as mock_cm_cls, \
-         patch('app.main_window.BackupManager') as mock_bm_cls, \
-         patch('PyQt6.QtWidgets.QMainWindow.__init__', return_value=None), \
-         patch('PyQt6.QtWidgets.QWidget'), \
-         patch('PyQt6.QtWidgets.QVBoxLayout'), \
-         patch('PyQt6.QtWidgets.QGroupBox'), \
-         patch('PyQt6.QtWidgets.QPushButton'), \
-         patch('PyQt6.QtWidgets.QGridLayout'), \
-         patch('PyQt6.QtWidgets.QHBoxLayout'):
+    mock_cm = MagicMock()
+    cast(MagicMock, mock_cm.config.get).return_value = str(tmp_path)
 
-        from app.main_window import MainWindow
+    mock_bm = MagicMock()
+    mock_image_service = MagicMock()
 
-        mock_cm = MagicMock()
-        cast(MagicMock, mock_cm.config.get).return_value = str(tmp_path)
-        mock_cm_cls.return_value = mock_cm
+    window = MainWindow.__new__(MainWindow)
+    window.config_manager = mock_cm
+    window.backup_manager = mock_bm
+    window.image_service = mock_image_service
 
-        mock_bm = MagicMock()
-        mock_bm_cls.return_value = mock_bm
+    # ボタンモックを設定
+    for attr in ['right_real_btn', 'left_real_btn', 'right_iclsize_btn', 'left_iclsize_btn',
+                 'return_desktop_btn', 'open_folder_btn', 'extract_data_btn', 'generate_order_btn',
+                 'view_right_real_btn', 'view_left_real_btn', 'view_right_iclsize_btn',
+                 'view_left_iclsize_btn', 'delete_images_btn', 'restore_backup_btn', 'close_btn']:
+        setattr(window, attr, MagicMock())
 
-        window = MainWindow.__new__(MainWindow)
-        window.config_manager = mock_cm
-        window.backup_manager = mock_bm
-
-        # ボタンモックを設定
-        for attr in ['right_real_btn', 'left_real_btn', 'right_iclsize_btn', 'left_iclsize_btn',
-                     'return_desktop_btn', 'open_folder_btn', 'extract_data_btn', 'generate_order_btn',
-                     'view_right_real_btn', 'view_left_real_btn', 'view_right_iclsize_btn',
-                     'view_left_iclsize_btn', 'delete_images_btn', 'restore_backup_btn', 'close_btn']:
-            setattr(window, attr, MagicMock())
-
-        return window
+    return window
 
 
 class TestGetPrefixFromPath:
@@ -56,13 +32,13 @@ class TestGetPrefixFromPath:
 
     def test_returns_correct_prefix(self):
         """正しいプレフィックスが返ることを確認"""
-        from app.main_window import get_prefix_from_path
+        from service.image_management_service import get_prefix_from_path
         result = get_prefix_from_path('/root/Parent/Child')
         assert result == 'Parent_Child_'
 
     def test_prefix_ends_with_underscore(self):
         """プレフィックスが_で終わることを確認"""
-        from app.main_window import get_prefix_from_path
+        from service.image_management_service import get_prefix_from_path
         result = get_prefix_from_path('/a/b/c')
         assert result.endswith('_')
 
@@ -70,88 +46,54 @@ class TestGetPrefixFromPath:
 class TestImportImages:
     """import_images のテスト"""
 
-    def test_moves_numeric_jpg_files(self, tmp_path):
-        """数字のみのファイル名のJPGがリネームして移動されることを確認"""
+    def test_shows_completion_message_on_success(self, tmp_path):
+        """移動成功時に完了メッセージが表示されることを確認"""
         window = make_main_window(tmp_path)
+        cast(MagicMock, window.image_service.move_from_desktop).return_value = 3
 
-        desktop = tmp_path / 'Desktop'
-        desktop.mkdir()
-        dest = tmp_path / 'Right' / 'Real'
-        dest.mkdir(parents=True)
-
-        (desktop / '12345.jpg').touch()
-        (desktop / 'nodigit.jpg').touch()
-
-        cast(MagicMock, window.config_manager.config.get).return_value = str(dest)
-
-        moved = []
-
-        def fake_move(src, dst):
-            moved.append((src, dst))
-
-        with patch('pathlib.Path.home', return_value=tmp_path), \
-             patch('shutil.move', side_effect=fake_move), \
-             patch('PyQt6.QtWidgets.QMessageBox.information'), \
-             patch('PyQt6.QtWidgets.QMessageBox.warning'):
+        with patch('PyQt6.QtWidgets.QMessageBox.information') as mock_info:
             window.import_images('Right_Real')
 
-        assert len(moved) == 1
-        assert '12345.jpg' in moved[0][0]
+        mock_info.assert_called_once()
 
     def test_shows_warning_when_destination_missing(self, tmp_path):
-        """移動先ディレクトリが存在しない場合にwarningが表示されることを確認"""
+        """FileNotFoundError 発生時に warning が表示されることを確認"""
         window = make_main_window(tmp_path)
-        cast(MagicMock, window.config_manager.config.get).return_value = str(tmp_path / 'nonexistent')
+        cast(MagicMock, window.image_service.move_from_desktop).side_effect = FileNotFoundError('no dir')
 
         with patch('PyQt6.QtWidgets.QMessageBox.warning') as mock_warn:
             window.import_images('Right_Real')
 
         mock_warn.assert_called_once()
 
-    def test_handles_permission_error(self, tmp_path):
-        """PermissionErrorが発生した場合にcriticalダイアログが表示されることを確認"""
+    def test_shows_critical_on_permission_error(self, tmp_path):
+        """PermissionError 発生時に critical ダイアログが表示されることを確認"""
         window = make_main_window(tmp_path)
+        cast(MagicMock, window.image_service.move_from_desktop).side_effect = PermissionError('denied')
 
-        dest = tmp_path / 'dest'
-        dest.mkdir()
-        cast(MagicMock, window.config_manager.config.get).return_value = str(dest)
-
-        with patch('app.main_window.Path.home') as mock_home, \
-             patch('shutil.move', side_effect=PermissionError('denied')), \
-             patch('PyQt6.QtWidgets.QMessageBox.critical'), \
-             patch('PyQt6.QtWidgets.QMessageBox.information'):
-
-            desktop = tmp_path / 'Desktop'
-            desktop.mkdir(exist_ok=True)
-            (desktop / '11111.jpg').touch()
-            mock_home.return_value = tmp_path
-
+        with patch('PyQt6.QtWidgets.QMessageBox.critical') as mock_crit:
             window.import_images('Right_Real')
+
+        mock_crit.assert_called_once()
 
 
 class TestExtractData:
     """extract_data のテスト"""
 
-    def test_calls_both_extractors(self, tmp_path):
-        """Real_data_extractor.mainとICLSIZE_data_extractor.mainが呼び出されることを確認"""
+    def test_calls_extraction_service(self, tmp_path):
+        """ExtractionService.run が呼び出されることを確認"""
         window = make_main_window(tmp_path)
 
-        processed = tmp_path / 'processed'
-        processed.mkdir()
-        cast(MagicMock, window.config_manager.config.get).return_value = str(processed)
-
         mock_progress = MagicMock()
-        mock_progress.wasCanceled.return_value = False
+        mock_service = MagicMock()
 
-        with patch('app.main_window.Real_data_extractor') as mock_real, \
-             patch('app.main_window.ICLSIZE_data_extractor') as mock_iclsize, \
+        with patch('app.main_window.ExtractionService', return_value=mock_service), \
              patch('app.main_window.QProgressDialog', return_value=mock_progress), \
              patch('app.main_window.QMessageBox.information'):
 
             window.extract_data()
 
-        mock_real.main.assert_called_once()
-        mock_iclsize.main.assert_called_once()
+        mock_service.run.assert_called_once()
 
     def test_shows_error_on_exception(self, tmp_path):
         """例外発生時にcriticalダイアログが表示されることを確認"""

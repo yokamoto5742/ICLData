@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from service.Real_data_extractor import (
     MEASURE_KEYS,
@@ -258,91 +258,6 @@ class TestCreateSeparatedDataframe:
         df = create_separated_dataframe(right, [])
         assert 'AvgK (D)' in df.columns
 
-
-class TestMain:
-    """main() のテスト"""
-
-    def test_main_with_empty_directories(self, tmp_path):
-        """空ディレクトリでmain()が正常終了することを確認"""
-        from service.Real_data_extractor import main
-
-        right_dir = tmp_path / 'right'
-        left_dir = tmp_path / 'left'
-        right_dir.mkdir()
-        left_dir.mkdir()
-
-        with patch('service.Real_data_extractor.ConfigManager') as mock_cm:
-            instance = MagicMock()
-            instance.config.get.side_effect = lambda s, k: {
-                'Right_Real_path': str(right_dir),
-                'Left_Real_path': str(left_dir),
-                'output_path': str(tmp_path),
-            }[k]
-            mock_cm.return_value = instance
-            main()
-
-    def test_main_outputs_csv_when_data_exists(self, tmp_path):
-        """データがある場合にCSVが出力されることを確認"""
-        from service.Real_data_extractor import main
-
-        right_dir = tmp_path / 'right'
-        left_dir = tmp_path / 'left'
-        right_dir.mkdir()
-        left_dir.mkdir()
-
-        sample = {
-            'ファイル名': 'r.jpg', '検査眼': 'R', '検査日': '2026/01/01',
-            'Ks': '43.5', 'Kf': '42.0', 'CYL': '-1.5', 'Axis': '90',
-            'AvgK': '42.75', 'AA': '8.0', 'ACCP': '41.0',
-        }
-
-        with patch('service.Real_data_extractor.ConfigManager') as mock_cm, \
-             patch('service.Real_data_extractor.process_directory', return_value=[sample]):
-            instance = MagicMock()
-            instance.config.get.side_effect = lambda s, k: {
-                'Right_Real_path': str(right_dir),
-                'Left_Real_path': str(left_dir),
-                'output_path': str(tmp_path),
-            }[k]
-            mock_cm.return_value = instance
-            main()
-
-    def test_main_deletes_existing_csv(self, tmp_path):
-        """既存CSVファイルが削除されることを確認"""
-        from service.Real_data_extractor import main
-
-        right_dir = tmp_path / 'right'
-        left_dir = tmp_path / 'left'
-        right_dir.mkdir()
-        left_dir.mkdir()
-
-        existing_csv = tmp_path / 'Real_data.csv'
-        existing_csv.touch()
-
-        with patch('service.Real_data_extractor.ConfigManager') as mock_cm, \
-             patch('service.Real_data_extractor.process_directory', return_value=[]):
-            instance = MagicMock()
-            instance.config.get.side_effect = lambda s, k: {
-                'Right_Real_path': str(right_dir),
-                'Left_Real_path': str(left_dir),
-                'output_path': str(tmp_path),
-            }[k]
-            mock_cm.return_value = instance
-            main()
-
-        assert not existing_csv.exists()
-
-    def test_main_handles_os_error(self, tmp_path):
-        """OSErrorが発生した場合に例外が処理されることを確認"""
-        from service.Real_data_extractor import main
-
-        with patch('service.Real_data_extractor.ConfigManager') as mock_cm, \
-             patch('service.Real_data_extractor.process_directory',
-                   side_effect=OSError('disk full')):
-            instance = MagicMock()
-            instance.config.get.return_value = str(tmp_path)
-            mock_cm.return_value = instance
-            main()
 
 
 class TestProcessDirectory:

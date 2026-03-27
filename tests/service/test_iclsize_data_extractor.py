@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 import pytest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from service.ICLSIZE_data_extractor import (
     create_separated_dataframe,
@@ -210,125 +210,6 @@ class TestExtractMeasurements:
         assert result['検査眼'] == 'R'
         assert 'CCT' in result
 
-
-class TestMain:
-    """main() のテスト"""
-
-    def test_main_with_empty_directories(self, tmp_path):
-        """空ディレクトリでmain()が正常終了することを確認"""
-        from service.ICLSIZE_data_extractor import main
-
-        config_file = tmp_path / 'config.ini'
-        right_dir = tmp_path / 'right'
-        left_dir = tmp_path / 'left'
-        right_dir.mkdir()
-        left_dir.mkdir()
-
-        config_file.write_text(
-            '[Paths]\n'
-            f'Right_ICLSIZE_path = {right_dir}\n'
-            f'Left_ICLSIZE_path = {left_dir}\n'
-            f'output_path = {tmp_path}\n',
-            encoding='utf-8'
-        )
-
-        with patch('service.ICLSIZE_data_extractor.ConfigManager') as mock_cm:
-            instance = MagicMock()
-            instance.config.get.side_effect = lambda s, k: {
-                'Right_ICLSIZE_path': str(right_dir),
-                'Left_ICLSIZE_path': str(left_dir),
-                'output_path': str(tmp_path),
-            }[k]
-            mock_cm.return_value = instance
-            main()
-
-    def test_main_outputs_csv_when_data_exists(self, tmp_path):
-        """データがある場合にCSVが出力されることを確認"""
-        from service.ICLSIZE_data_extractor import main
-
-        right_dir = tmp_path / 'right'
-        left_dir = tmp_path / 'left'
-        right_dir.mkdir()
-        left_dir.mkdir()
-
-        sample = {
-            'ファイル名': 'r.jpg', '検査眼': 'R', '検査日': '2026/01/01',
-            'CCT': 500.0, 'WTW': 11.5, 'ACW': 12.0, 'CLR': 600.0, 'ATA': 11.0, 'ACD': 3.0,
-        }
-
-        with patch('service.ICLSIZE_data_extractor.ConfigManager') as mock_cm, \
-             patch('service.ICLSIZE_data_extractor.process_directory', return_value=[sample]):
-            instance = MagicMock()
-            instance.config.get.side_effect = lambda s, k: {
-                'Right_ICLSIZE_path': str(right_dir),
-                'Left_ICLSIZE_path': str(left_dir),
-                'output_path': str(tmp_path),
-            }[k]
-            mock_cm.return_value = instance
-            main()
-
-    def test_main_deletes_existing_csv(self, tmp_path):
-        """既存CSVファイルが削除されることを確認"""
-        from service.ICLSIZE_data_extractor import main
-
-        right_dir = tmp_path / 'right'
-        left_dir = tmp_path / 'left'
-        right_dir.mkdir()
-        left_dir.mkdir()
-
-        # 既存のCSVを作成
-        existing_csv = tmp_path / 'ICLSIZE_data.csv'
-        existing_csv.touch()
-
-        with patch('service.ICLSIZE_data_extractor.ConfigManager') as mock_cm, \
-             patch('service.ICLSIZE_data_extractor.process_directory', return_value=[]):
-            instance = MagicMock()
-            instance.config.get.side_effect = lambda s, k: {
-                'Right_ICLSIZE_path': str(right_dir),
-                'Left_ICLSIZE_path': str(left_dir),
-                'output_path': str(tmp_path),
-            }[k]
-            mock_cm.return_value = instance
-            main()
-
-        assert not existing_csv.exists()
-
-    def test_main_handles_os_error(self, tmp_path):
-        """OSErrorが発生した場合に例外が処理されることを確認"""
-        from service.ICLSIZE_data_extractor import main
-
-        with patch('service.ICLSIZE_data_extractor.ConfigManager') as mock_cm, \
-             patch('service.ICLSIZE_data_extractor.process_directory',
-                   side_effect=OSError('disk full')):
-            instance = MagicMock()
-            instance.config.get.return_value = str(tmp_path)
-            mock_cm.return_value = instance
-            main()  # 例外が外に伝播しないことを確認
-
-    def test_main_warns_when_dataframe_is_empty(self, tmp_path):
-        """データは存在するがDataFrameが空の場合に警告が出ることを確認"""
-        from service.ICLSIZE_data_extractor import main
-        import pandas as pd
-
-        right_dir = tmp_path / 'right'
-        left_dir = tmp_path / 'left'
-        right_dir.mkdir()
-        left_dir.mkdir()
-
-        sample = {'ファイル名': 'r.jpg', '検査眼': 'R'}
-
-        with patch('service.ICLSIZE_data_extractor.ConfigManager') as mock_cm, \
-             patch('service.ICLSIZE_data_extractor.process_directory', return_value=[sample]), \
-             patch('service.ICLSIZE_data_extractor.create_separated_dataframe',
-                   return_value=pd.DataFrame()):
-            instance = MagicMock()
-            instance.config.get.side_effect = lambda s, k: {
-                'Right_ICLSIZE_path': str(right_dir),
-                'Left_ICLSIZE_path': str(left_dir),
-                'output_path': str(tmp_path),
-            }[k]
-            mock_cm.return_value = instance
-            main()
 
 
 class TestProcessDirectory:
