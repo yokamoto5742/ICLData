@@ -151,7 +151,7 @@ class MainWindow(QMainWindow):
         h_layout.addWidget(self.restore_backup_btn)
         layout.addLayout(h_layout)
 
-        self.close_btn = QPushButton("アプリケーションを終了")
+        self.close_btn = QPushButton("終了")
         self.close_btn.setStyleSheet(DANGER_BUTTON_STYLE)
         layout.addWidget(self.close_btn)
 
