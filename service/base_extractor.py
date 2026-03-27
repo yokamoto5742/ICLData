@@ -1,0 +1,66 @@
+import cv2
+import logging
+import numpy as np
+from pathlib import Path
+from typing import Callable, Dict, List, Mapping, Optional
+from utils.config_manager import ConfigManager
+
+JPEG_EXTENSIONS = {'.jpg', '.jpeg'}
+
+
+def preprocess_image(roi: np.ndarray) -> np.ndarray:
+    scale_factor = 2
+    height, width = roi.shape[:2]
+    enlarged = cv2.resize(roi, (width * scale_factor, height * scale_factor),
+                          interpolation=cv2.INTER_CUBIC)
+    gray = cv2.cvtColor(enlarged, cv2.COLOR_BGR2GRAY)
+    _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    return binary
+
+
+def print_measurements(measurements: Mapping[str, str | None], units: dict) -> None:
+    print("\n=== 測定結果 ===")
+    print("=" * 30)
+    print(f"ファイル名: {measurements['ファイル名']}")
+    print(f"検査眼: {measurements['検査眼']}")
+    max_key_length = max(len(key) for key in measurements.keys() if key not in ['ファイル名', '検査眼'])
+
+    for key, value in measurements.items():
+        if key in ['ファイル名', '検査眼']:
+            continue
+        formatted_key = f"{key:<{max_key_length}}"
+        if value is not None:
+            print(f"{formatted_key} : {value:>8} {units.get(key, '')}")
+        else:
+            print(f"{formatted_key} : データなし")
+    print("=" * 30)
+
+
+def process_directory(
+    directory_path: str,
+    eye_side: str,
+    config: ConfigManager,
+    extract_fn: Callable[[str, str, ConfigManager], Dict[str, Optional[str]]],
+    units: dict,
+    measure_keys: Optional[List[str]] = None
+) -> List[Dict[str, Optional[str]]]:
+    measurements_list = []
+    directory = Path(directory_path)
+
+    if not directory.exists():
+        logging.error(f"ディレクトリが存在しません: {directory_path}")
+        return measurements_list
+
+    for file_path in directory.glob('*.*'):
+        if file_path.suffix.lower() in JPEG_EXTENSIONS:
+            try:
+                print(f"\n処理中 ({eye_side}): {file_path.name}")
+                measurements = extract_fn(str(file_path), eye_side, config)
+                if measure_keys and not any(measurements.get(k) for k in measure_keys):
+                    logging.warning(f"測定値が取得できませんでした: {file_path.name}")
+                measurements_list.append(measurements)
+                print_measurements(measurements, units)
+            except Exception as e:
+                logging.error(f'エラー ({eye_side} - {file_path.name}): {str(e)}', exc_info=True)
+
+    return measurements_list
