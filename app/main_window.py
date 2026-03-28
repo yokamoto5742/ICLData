@@ -24,16 +24,11 @@ from app.styles import (
     SECONDARY_BUTTON_STYLE,
     SUCCESS_BUTTON_STYLE,
 )
-from service import extraction_service as _extraction_service
-from service import image_management_service as _image_management_service
 from service import ImageViewer
 from service import csv_data_importer
+from service import extraction_service
+from service import image_management_service
 from utils.config_manager import ConfigManager
-
-ExtractionService = _extraction_service.ExtractionService
-ImageManagementService = _image_management_service.ImageManagementService
-FOLDER_CONFIG_KEYS = _image_management_service.FOLDER_CONFIG_KEYS
-get_prefix_from_path = _image_management_service.get_prefix_from_path
 
 
 class MainWindow(QMainWindow):
@@ -41,7 +36,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.config_manager = config
         self.backup_manager = BackupManager(self, config)
-        self.image_service = ImageManagementService(config)
+        self.image_service = image_management_service.ImageManagementService(config)
         self.init_ui()
         self.connect_signals()
 
@@ -191,7 +186,7 @@ class MainWindow(QMainWindow):
             folder, ok = QInputDialog.getItem(
                 self, "フォルダ選択",
                 "復元元のフォルダを選択してください：",
-                list(FOLDER_CONFIG_KEYS.keys()),
+                list(image_management_service.FOLDER_CONFIG_KEYS.keys()),
                 0, False
             )
             if not ok:
@@ -224,7 +219,7 @@ class MainWindow(QMainWindow):
                 progress.setLabelText(f"処理中: {filename}")
                 progress.setValue(pct)
 
-            service = ExtractionService(self.config_manager)
+            service = extraction_service.ExtractionService(self.config_manager)
             service.run(on_progress)
             progress.setValue(100)
 
