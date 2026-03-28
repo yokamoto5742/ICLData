@@ -30,6 +30,7 @@ class ExtractionService:
         self._prepare_debug_dir()
 
         total = sum(_count_jpeg_files(d) for d in [right_real, left_real, right_iclsize, left_iclsize])
+        # リストで包むことでクロージャ内からミュータブルなカウンタとして扱う
         processed = [0]
 
         def per_image(filename: str) -> None:
@@ -65,6 +66,7 @@ class ExtractionService:
                 df_iclsize.to_csv(str(iclsize_output), index=False, encoding='utf-8-sig')
 
     def _prepare_debug_dir(self) -> None:
+        """デバッグ用の前処理画像保存ディレクトリを毎回リセットして再作成する"""
         debug_dir = Path(self.config.config.get('Paths', 'processed_path'))
         if debug_dir.exists():
             shutil.rmtree(debug_dir)

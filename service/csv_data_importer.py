@@ -12,9 +12,12 @@ logging.basicConfig(level=logging.INFO)
 
 
 def write_data_to_worksheet(df, worksheet, eye_type, start_row, num_rows, num_cols):
+    """指定した検査眼のデータをワークシートの指定行から書き込む"""
     filtered_df = df[df['検査眼'] == eye_type]
+    # enumerate の第2引数でExcelの開始行を指定し、列は1始まりにする
     for i, row in enumerate(filtered_df.iloc[0:num_rows, 0:num_cols].values, start_row):
         for j, value in enumerate(row, 1):
+            # openpyxlはpd.Timestampを直接扱えないためdatetimeに変換
             if isinstance(value, pd.Timestamp):
                 worksheet.cell(row=i, column=j, value=value.to_pydatetime())
             else:
@@ -35,15 +38,18 @@ def import_data() -> bool:
         iclsize_file = output_path / 'ICLSIZE_data.csv'
         if iclsize_file.exists():
             iclsize_df = pd.read_csv(iclsize_file, header=0, parse_dates=['検査日'])
+            # ICLSIZEデータ: 右眼は2行目から、左眼は11行目から最大9行・9列
             write_data_to_worksheet(iclsize_df, worksheet, 'R', 2, 9, 9)
             write_data_to_worksheet(iclsize_df, worksheet, 'L', 11, 9, 9)
 
         real_file = output_path / 'Real_data.csv'
         if real_file.exists():
             real_df = pd.read_csv(real_file, header=0, parse_dates=['検査日'])
+            # Realデータ: 右眼は22行目から、左眼は26行目から最大4行・11列
             write_data_to_worksheet(real_df, worksheet, 'R', 22, 4, 11)
             write_data_to_worksheet(real_df, worksheet, 'L', 26, 4, 11)
 
+        # 保存後にExcelで開いたとき基本情報シートを最前面にする
         workbook.active = workbook['基本情報']
 
         downloads_path = Path.home() / 'Downloads'

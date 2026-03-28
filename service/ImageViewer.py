@@ -92,10 +92,11 @@ class ImageViewer(QMainWindow):
         if 0 <= index < len(self.image_files):
             try:
                 reader = QImageReader(self.image_files[index])
+                # EXIFの向き情報に従って画像を自動回転させる
                 reader.setAutoTransform(True)
                 # 画質設定を最高に
                 reader.setQuality(100)
-                # デバイスピクセル比を考慮
+                # アルファチャンネルを含む形式に統一してQPixmapへの変換を安定させる
                 image = reader.read().convertToFormat(QImage.Format.Format_ARGB32)
 
                 if image.isNull():
@@ -118,7 +119,7 @@ class ImageViewer(QMainWindow):
             # デバイスのピクセル比を取得
             device_pixel_ratio = self.devicePixelRatio()
 
-            # ウィンドウサイズをデバイスピクセル比で調整
+            # HiDPI環境でボケないよう論理サイズに物理ピクセル比を掛けた実ピクセルサイズを求める
             target_size = QSize(
                 int(window_size.width() * device_pixel_ratio),
                 int(window_size.height() * device_pixel_ratio)
@@ -134,7 +135,7 @@ class ImageViewer(QMainWindow):
                 Qt.TransformationMode.SmoothTransformation
             )
 
-            # デバイスピクセル比を設定
+            # Qtがピクセル比を考慮して正しい論理サイズで描画するよう設定
             scaled_pixmap.setDevicePixelRatio(device_pixel_ratio)
             self.image_label.setPixmap(scaled_pixmap)
 

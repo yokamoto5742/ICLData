@@ -22,6 +22,8 @@ def build_measurement_dataframe(
     measure_keys: List[str],
     units: Dict[str, str],
 ) -> pd.DataFrame:
+    """測定値リストを単位付き列名のDataFrameに変換する"""
+    # 列名を「CCT (μm)」のような単位付き表記にマッピング
     column_rename = {col: f"{col} ({units[col]})" for col in measure_keys}
     renamed_cols = common_columns + [f"{col} ({units[col]})" for col in measure_keys]
     if not measurements:
@@ -31,11 +33,14 @@ def build_measurement_dataframe(
 
 
 def preprocess_image(roi: np.ndarray) -> np.ndarray:
+    """OCR精度向上のためROI画像を2倍拡大・二値化する"""
     scale_factor = 2
     height, width = roi.shape[:2]
+    # 三次補間で拡大しピクセルの滲みを抑える
     enlarged = cv2.resize(roi, (width * scale_factor, height * scale_factor),
                           interpolation=cv2.INTER_CUBIC)
     gray = cv2.cvtColor(enlarged, cv2.COLOR_BGR2GRAY)
+    # 大津法で最適な閾値を自動決定して二値化
     _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     return binary
 
@@ -45,6 +50,7 @@ def print_measurements(measurements: Mapping[str, str | None], units: dict) -> N
     print("=" * 30)
     print(f"ファイル名: {measurements['ファイル名']}")
     print(f"検査眼: {measurements['検査眼']}")
+    # キー名の最大長を求めて左揃えで桁を揃える
     max_key_length = max(len(key) for key in measurements.keys() if key not in ['ファイル名', '検査眼'])
 
     for key, value in measurements.items():
@@ -79,6 +85,7 @@ def process_directory(
             try:
                 print(f"\n処理中 ({eye_side}): {file_path.name}")
                 measurements = extract_fn(str(file_path), eye_side, config)
+                # 全測定キーがNoneの場合のみ警告（measure_keysが指定されている場合）
                 if measure_keys and not any(measurements.get(k) for k in measure_keys):
                     logging.warning(f"測定値が取得できませんでした: {file_path.name}")
                 measurements_list.append(measurements)

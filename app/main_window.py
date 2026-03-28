@@ -33,7 +33,7 @@ from utils.config_manager import ConfigManager
 ExtractionService = _extraction_service.ExtractionService
 ImageManagementService = _image_management_service.ImageManagementService
 FOLDER_CONFIG_KEYS = _image_management_service.FOLDER_CONFIG_KEYS
-get_prefix_from_path = _image_management_service.get_prefix_from_path  # noqa: F401  再エクスポート
+get_prefix_from_path = _image_management_service.get_prefix_from_path
 
 
 class MainWindow(QMainWindow):

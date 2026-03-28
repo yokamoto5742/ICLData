@@ -17,6 +17,7 @@ FOLDER_CONFIG_KEYS: Dict[str, str] = {
 
 
 def get_prefix_from_path(path: str) -> str:
+    """パスの末尾2階層から「親フォルダ_子フォルダ_」形式のプレフィックスを生成する"""
     parts = Path(path).parts
     return f"{parts[-2]}_{parts[-1]}_"
 
@@ -36,6 +37,7 @@ class ImageManagementService:
         moved_files = 0
 
         for file_path in desktop_path.iterdir():
+            # ファイル名が数字のみのJPEGだけを対象にする（機器が出力する連番ファイルを想定）
             if file_path.suffix.lower() in JPEG_EXTENSIONS and file_path.stem.isdigit():
                 new_filename = prefix + file_path.name
                 shutil.move(str(file_path), str(destination_path / new_filename))
@@ -52,6 +54,7 @@ class ImageManagementService:
 
         for file_path in source_path.iterdir():
             if file_path.name.startswith(prefix) and file_path.suffix.lower() in JPEG_EXTENSIONS:
+                # プレフィックス部分を除去して元のファイル名を復元
                 original_filename = file_path.name[len(prefix):]
                 shutil.move(str(file_path), str(desktop_path / original_filename))
                 moved_files += 1

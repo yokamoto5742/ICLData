@@ -39,6 +39,7 @@ def parse_measurement_value(clean_text: str) -> Optional[float]:
     if not clean_text:
         return None
     try:
+        # 先頭が'-'の場合、float変換後に符号を付ける（OCRが'-'を誤読するケース対応）
         return -float(clean_text[1:]) if clean_text.startswith('-') else float(clean_text)
     except ValueError:
         return None
@@ -72,6 +73,7 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
         height, width = image.shape[:2]
         debug_dir = Path(config.config.get('Paths', 'processed_path'))
         debug_dir.mkdir(exist_ok=True)
+        # oem 3: LSTMエンジン、psm 7: 1行テキストとして認識、whitelist で数字と記号のみ許可
         custom_config = r'--oem 3 --psm 7 -c tessedit_char_whitelist=0123456789-−‐‑‒–—―ーｰ.'
 
         for label in MEASURE_KEYS:
@@ -80,6 +82,7 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
                 logging.error(f"設定セクションが見つかりません: {section}")
                 continue
 
+            # config.ini に保存されている正規化座標(0.0〜1.0)をピクセル座標に変換
             x1 = int(width  * float(config.config.get(section, 'x1')))
             y1 = int(height * float(config.config.get(section, 'y1')))
             x2 = int(width  * float(config.config.get(section, 'x2')))
@@ -123,6 +126,7 @@ def process_directory(
 def create_separated_dataframe(
     right_measurements: List[Dict], left_measurements: List[Dict]
 ) -> pd.DataFrame:
+    """右眼・左眼の測定値リストを結合して単位付き列名のDataFrameを返す"""
     common_columns = ['ファイル名', '検査眼', '検査日']
     try:
         right_df = build_measurement_dataframe(right_measurements, common_columns, MEASURE_KEYS, UNITS)
