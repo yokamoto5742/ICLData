@@ -139,7 +139,7 @@ def extract_measurements(
 
 
 def select_representative_row(df: pd.DataFrame) -> Optional[pd.Series]:
-    """AvgKの中央値に最も近い行を採用値として選択する"""
+    """AvgKの中央値に最も近い検査値を採用値として選択する"""
     if df.empty:
         return None
     df = df.copy()
@@ -150,12 +150,12 @@ def select_representative_row(df: pd.DataFrame) -> Optional[pd.Series]:
 
     if median_rows.empty:
         df['AvgK_diff'] = abs(df['AvgK (D)'] - median_avgk)
-        min_idx = df['AvgK_diff'].idxmin()  # type: ignore[union-attr]
+        min_idx = df['AvgK_diff'].idxmin()
         return df.loc[min_idx].drop('AvgK_diff')
     elif len(median_rows) > 1:
         median_cyl = df['CYL (D)'].median()
         median_rows['CYL_diff'] = abs(median_rows['CYL (D)'] - median_cyl)
-        min_idx = median_rows['CYL_diff'].idxmin()  # type: ignore[union-attr]
+        min_idx = median_rows['CYL_diff'].idxmin()
         return median_rows.loc[min_idx].drop('CYL_diff')
     else:
         return median_rows.iloc[0]
