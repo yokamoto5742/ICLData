@@ -29,6 +29,7 @@ MEASURE_KEYS = ['Ks', 'Kf', 'CYL', 'Axis', 'AvgK', 'AA', 'ACCP']
 
 
 def extract_measurement_region(image: np.ndarray, config: ConfigManager) -> Tuple[np.ndarray, np.ndarray]:
+    """正規化座標を使って測定値領域とAxis領域の2つのROI(関心領域)を切り出す"""
     height, width = image.shape[:2]
 
     roi_coords = {
@@ -46,6 +47,7 @@ def extract_measurement_region(image: np.ndarray, config: ConfigManager) -> Tupl
         }
     }
 
+    # 正規化座標をピクセル座標に変換して切り出し
     roi_measurements = image[
         int(height * roi_coords['measurements']['y1']):int(height * roi_coords['measurements']['y2']),
         int(width * roi_coords['measurements']['x1']):int(width * roi_coords['measurements']['x2'])
@@ -98,12 +100,14 @@ def extract_measurements(
         cv2.imwrite(str(debug_output_dir / f'processed_{image_path_obj.stem}.jpg'), processed_measurements)
         cv2.imwrite(str(debug_output_dir / f'processed_axis_{image_path_obj.stem}.jpg'), processed_axis)
 
+        # psm 6: 均一なブロックテキストとして認識 psm 7: 1行のみ認識
         custom_config_measurements = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789.'
         custom_config_axis = r'--oem 3 --psm 7 -c tessedit_char_whitelist=0123456789'
 
         text_measurements = pytesseract.image_to_string(processed_measurements, config=custom_config_measurements)
         text_axis = pytesseract.image_to_string(processed_axis, config=custom_config_axis)
 
+        # OCR結果を行ごとに解析し有効な数値のみを順番に収集する
         numbers = []
         for line in text_measurements.split('\n'):
             clean_line = ''.join(filter(lambda x: x.isdigit() or x == '.', line.strip()))
@@ -113,16 +117,14 @@ def extract_measurements(
                 except ValueError:
                     continue
 
-        axis_value = None
-        for line in text_axis.split('\n'):
-            clean_line = ''.join(filter(lambda x: x.isdigit(), line.strip()))
-            if clean_line:
-                axis_value = clean_line
-                break
+        # Axisは1行のみで数字以外を除去して取得する
+        axis_value = ''.join(filter(str.isdigit, text_axis)) or None
 
+        # Axisは別ROIで取得するためリストから除外しOCR結果を順番にマッピング
         measure_items = ['Ks', 'Kf', 'CYL', 'AvgK', 'AA', 'ACCP']
         for i, label in enumerate(measure_items):
             if i < len(numbers):
+                # CYLは画像上では正値だが検査値としてはマイナス符号を付与して格納する
                 if label == 'CYL' and numbers[i] != '0':
                     measurements[label] = str(-float(numbers[i]))
                 else:
@@ -146,13 +148,16 @@ def select_representative_row(df: pd.DataFrame) -> Optional[pd.Series]:
     df['AvgK (D)'] = pd.to_numeric(df['AvgK (D)'], errors='coerce')
     df['CYL (D)'] = pd.to_numeric(df['CYL (D)'], errors='coerce')
     median_avgk = df['AvgK (D)'].median()
+    # 中央値と完全一致する行を優先候補とする
     median_rows = df[df['AvgK (D)'] == median_avgk].copy()
 
     if median_rows.empty:
+        # 完全一致なし: 中央値との差が最小の行を選ぶ
         df['AvgK_diff'] = abs(df['AvgK (D)'] - median_avgk)
         min_idx = df['AvgK_diff'].idxmin()
         return df.loc[min_idx].drop('AvgK_diff')
     elif len(median_rows) > 1:
+        # AvgKが同値で複数候補: CYLの中央値との差を第2ソート基準にする
         median_cyl = df['CYL (D)'].median()
         median_rows['CYL_diff'] = abs(median_rows['CYL (D)'] - median_cyl)
         min_idx = median_rows['CYL_diff'].idxmin()
@@ -175,11 +180,13 @@ def process_directory(
 def create_separated_dataframe(
     right_measurements: List[Dict], left_measurements: List[Dict]
 ) -> pd.DataFrame:
+    """右眼・左眼の元データと採用値を結合した単一DataFrameを生成する"""
     common_columns = ['ファイル名', '検査眼', '検査日']
 
     right_df = build_measurement_dataframe(right_measurements, common_columns, MEASURE_KEYS, UNITS)
     left_df = build_measurement_dataframe(left_measurements, common_columns, MEASURE_KEYS, UNITS)
 
+    # 後で採用値行と区別できるよう、元データに種別ラベルを付与する
     if not right_df.empty:
         right_df.insert(0, '種別', '元データ')
     if not left_df.empty:
@@ -188,6 +195,7 @@ def create_separated_dataframe(
     right_selected = select_representative_row(right_df)
     left_selected = select_representative_row(left_df)
 
+    # 元データ → 採用値の順に右眼・左眼を並べる
     final_dfs = []
     if not right_df.empty:
         final_dfs.append(right_df)
@@ -207,10 +215,12 @@ def create_separated_dataframe(
 
     combined_df = pd.concat(final_dfs, ignore_index=True)
 
+    # select_representative_row が残した計算用の一時列を除去する
     for temp_col in ('AvgK_diff', 'CYL_diff'):
         if temp_col in combined_df.columns:
             combined_df = combined_df.drop(columns=[temp_col])
 
+    # '種別'列をExcel出力時に視認しやすい末尾へ移動する
     cols = combined_df.columns.tolist()
     if '種別' in cols:
         cols.remove('種別')
