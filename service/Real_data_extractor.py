@@ -152,12 +152,12 @@ def select_representative_row(df: pd.DataFrame) -> Optional[pd.Series]:
     median_rows = df[df['AvgK (D)'] == median_avgk].copy()
 
     if median_rows.empty:
-        # 完全一致なし: 中央値との差が最小の行を選ぶ
+        # 完全一致がない場合は中央値との差が最小の行を選ぶ
         df['AvgK_diff'] = abs(df['AvgK (D)'] - median_avgk)
         min_idx = df['AvgK_diff'].idxmin()
         return df.loc[min_idx].drop('AvgK_diff')
     elif len(median_rows) > 1:
-        # AvgKが同値で複数候補: CYLの中央値との差を第2ソート基準にする
+        # AvgKが同値で複数候補がある場合はCYLの中央値との差を基準にする
         median_cyl = df['CYL (D)'].median()
         median_rows['CYL_diff'] = abs(median_rows['CYL (D)'] - median_cyl)
         min_idx = median_rows['CYL_diff'].idxmin()
@@ -173,20 +173,27 @@ def process_directory(
     progress_callback: Optional[Callable[[str], None]] = None,
 ) -> List[Dict[str, Optional[str]]]:
     return _process_directory(
-        directory_path, eye_side, config, extract_measurements, UNITS, None, progress_callback
+        directory_path,
+        eye_side,
+        config,
+        extract_measurements,
+        UNITS,
+        None,
+        progress_callback
     )
 
 
 def create_separated_dataframe(
-    right_measurements: List[Dict], left_measurements: List[Dict]
+    right_measurements: List[Dict],
+    left_measurements: List[Dict]
 ) -> pd.DataFrame:
-    """右眼・左眼の元データと採用値を結合した単一DataFrameを生成する"""
+    """右眼・左眼の元データと採用値を結合したDataFrameを生成する"""
     common_columns = ['ファイル名', '検査眼', '検査日']
 
     right_df = build_measurement_dataframe(right_measurements, common_columns, MEASURE_KEYS, UNITS)
     left_df = build_measurement_dataframe(left_measurements, common_columns, MEASURE_KEYS, UNITS)
 
-    # 後で採用値行と区別できるよう、元データに種別ラベルを付与する
+    # 元データにラベルを付与する
     if not right_df.empty:
         right_df.insert(0, '種別', '元データ')
     if not left_df.empty:
@@ -215,12 +222,12 @@ def create_separated_dataframe(
 
     combined_df = pd.concat(final_dfs, ignore_index=True)
 
-    # select_representative_row が残した計算用の一時列を除去する
+    # 計算用の一時列を除去する
     for temp_col in ('AvgK_diff', 'CYL_diff'):
         if temp_col in combined_df.columns:
             combined_df = combined_df.drop(columns=[temp_col])
 
-    # '種別'列をExcel出力時に視認しやすい末尾へ移動する
+    # 種別列を末尾へ移動する
     cols = combined_df.columns.tolist()
     if '種別' in cols:
         cols.remove('種別')
