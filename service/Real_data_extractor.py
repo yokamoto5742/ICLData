@@ -5,7 +5,7 @@ import pandas as pd
 import pytesseract
 
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Tuple, cast
+from typing import Callable, Dict, List, Optional, Tuple
 
 from service.base_extractor import (
     build_measurement_dataframe,
@@ -58,7 +58,11 @@ def extract_measurement_region(image: np.ndarray, config: ConfigManager) -> Tupl
     return roi_measurements, roi_axis
 
 
-def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) -> Dict[str, Optional[str]]:
+def extract_measurements(
+        image_path: str,
+        eye_side: str,
+        config: ConfigManager
+) -> Dict[str, Optional[str]]:
     measurements: Dict[str, Optional[str]] = {
         'ファイル名': Path(image_path).name,
         '検査日': None,
@@ -94,9 +98,11 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
         cv2.imwrite(str(debug_output_dir / f'processed_{image_path_obj.stem}.jpg'), processed_measurements)
         cv2.imwrite(str(debug_output_dir / f'processed_axis_{image_path_obj.stem}.jpg'), processed_axis)
 
-        custom_config = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789.'
-        text_measurements = pytesseract.image_to_string(processed_measurements, config=custom_config)
-        text_axis = pytesseract.image_to_string(processed_axis, config=custom_config)
+        custom_config_measurements = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789.'
+        custom_config_axis = r'--oem 3 --psm 7 -c tessedit_char_whitelist=0123456789'
+
+        text_measurements = pytesseract.image_to_string(processed_measurements, config=custom_config_measurements)
+        text_axis = pytesseract.image_to_string(processed_axis, config=custom_config_axis)
 
         numbers = []
         for line in text_measurements.split('\n'):
@@ -199,16 +205,16 @@ def create_separated_dataframe(
     if not final_dfs:
         return pd.DataFrame()
 
-    combined_df = cast(pd.DataFrame, pd.concat(final_dfs, ignore_index=True))
+    combined_df = pd.concat(final_dfs, ignore_index=True)
 
     for temp_col in ('AvgK_diff', 'CYL_diff'):
         if temp_col in combined_df.columns:
-            combined_df = cast(pd.DataFrame, combined_df.drop(columns=[temp_col]))
+            combined_df = combined_df.drop(columns=[temp_col])
 
     cols = combined_df.columns.tolist()
     if '種別' in cols:
         cols.remove('種別')
         cols.append('種別')
-        combined_df = cast(pd.DataFrame, combined_df[cols])
+        combined_df = combined_df[cols]
 
     return combined_df
