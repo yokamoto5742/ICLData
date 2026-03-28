@@ -60,3 +60,24 @@ class ConfigManager:
         """設定セクションが存在することを確認し、必要に応じて作成する"""
         if section not in self.config:
             self.config[section] = {}
+
+
+def load_config() -> configparser.ConfigParser:
+    return ConfigManager().config
+
+
+def get_config_value(
+    config: configparser.ConfigParser,
+    section: str,
+    key: str,
+    fallback: object = None,
+) -> object:
+    try:
+        value = config.get(section, key)
+        if isinstance(fallback, bool):
+            return value.lower() in ('true', '1', 'yes')
+        if isinstance(fallback, int):
+            return int(value)
+        return value
+    except (configparser.NoSectionError, configparser.NoOptionError):
+        return fallback
