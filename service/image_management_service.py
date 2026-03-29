@@ -28,7 +28,7 @@ class ImageManagementService:
         moved_files = 0
 
         for file_path in desktop_path.iterdir():
-            # ファイル名が数字のみのJPEGだけを対象にする（機器が出力する連番ファイルを想定）
+            # ファイル名が数字のみのJPEGだけを対象にする(GraphicPavilionから出力)
             if file_path.suffix.lower() in JPEG_EXTENSIONS and file_path.stem.isdigit():
                 new_filename = prefix + file_path.name
                 shutil.move(str(file_path), str(destination_path / new_filename))

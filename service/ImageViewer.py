@@ -1,15 +1,16 @@
-import os
 import glob
-from PyQt6.QtWidgets import (QApplication, QMainWindow, QLabel, QScrollArea,
+import os
+
+from PyQt6.QtCore import Qt, QSize
+from PyQt6.QtGui import QPixmap, QImage, QImageReader, QShortcut
+from PyQt6.QtWidgets import (QMainWindow, QLabel, QScrollArea,
                              QMessageBox, QPushButton, QVBoxLayout,
                              QHBoxLayout, QWidget)
-from PyQt6.QtGui import QPixmap, QImage, QImageReader, QShortcut
-from PyQt6.QtCore import Qt, QSize
+
 from utils.config_manager import ConfigManager
 
 
 def read_config():
-    """設定ファイルを読み込む"""
     config_manager = ConfigManager()
     config_manager.load_config()
     return {
@@ -24,9 +25,8 @@ def read_config():
 class ImageViewer(QMainWindow):
     def __init__(self):
         super().__init__()
-        # 設定を読み込む
         config = read_config()
-        self.setWindowTitle("画像ビューアー")
+        self.setWindowTitle("検査画像ビューアー")
         self.setGeometry(
             config['window_x'],
             config['window_y'],
@@ -78,7 +78,6 @@ class ImageViewer(QMainWindow):
         self.shortcut_right.activated.connect(self.show_next_image)
 
     def load_images(self, path):
-        """指定されたパスからJPEGファイルを読み込む"""
         patterns = ['*.jpg', '*.jpeg']
         for pattern in patterns:
             self.image_files.extend(glob.glob(os.path.join(path, pattern)))
@@ -92,9 +91,8 @@ class ImageViewer(QMainWindow):
         if 0 <= index < len(self.image_files):
             try:
                 reader = QImageReader(self.image_files[index])
-                # EXIFの向き情報に従って画像を自動回転させる
                 reader.setAutoTransform(True)
-                # 画質設定を最高に
+                # 画質設定を最高にする
                 reader.setQuality(100)
                 # アルファチャンネルを含む形式に統一してQPixmapへの変換を安定させる
                 image = reader.read().convertToFormat(QImage.Format.Format_ARGB32)
@@ -140,12 +138,10 @@ class ImageViewer(QMainWindow):
             self.image_label.setPixmap(scaled_pixmap)
 
     def show_next_image(self):
-        """次の画像を表示"""
         if self.current_index < len(self.image_files) - 1:
             self.show_image(self.current_index + 1)
 
     def show_previous_image(self):
-        """前の画像を表示"""
         if self.current_index > 0:
             self.show_image(self.current_index - 1)
 
@@ -153,24 +149,3 @@ class ImageViewer(QMainWindow):
         """ウィンドウリサイズ時の処理"""
         super().resizeEvent(a0)
         self.update_image_display()
-
-
-def main():
-    # 設定ファイルから設定を取得
-    config = read_config()
-
-    # パスが存在することを確認
-    if not os.path.exists(config['image_path']):
-        print(f"エラー: パス {config['image_path']} が見つかりません。")
-        return
-
-    # アプリケーションを起動
-    app = QApplication([])
-    viewer = ImageViewer()
-    viewer.show()
-    viewer.load_images(config['image_path'])
-    app.exec()
-
-
-if __name__ == "__main__":
-    main()

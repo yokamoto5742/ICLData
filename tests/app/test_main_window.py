@@ -87,7 +87,7 @@ class TestExtractData:
         mock_progress = MagicMock()
         mock_service = MagicMock()
 
-        with patch('app.main_window.ExtractionService', return_value=mock_service), \
+        with patch('service.extraction_service.ExtractionService', return_value=mock_service), \
              patch('app.main_window.QProgressDialog', return_value=mock_progress), \
              patch('app.main_window.QMessageBox.information'):
 

@@ -53,12 +53,12 @@ class TestGetPrefixFromPath:
 
     def test_returns_correct_prefix(self):
         """正しいプレフィックスが返ることを確認"""
-        from app.main_window import get_prefix_from_path
+        from service.image_management_service import get_prefix_from_path
         result = get_prefix_from_path('/root/ParentFolder/ChildFolder')
         assert result == 'ParentFolder_ChildFolder_'
 
     def test_returns_prefix_with_trailing_underscore(self):
         """プレフィックスが _ で終わることを確認"""
-        from app.main_window import get_prefix_from_path
+        from service.image_management_service import get_prefix_from_path
         result = get_prefix_from_path('/some/path/A/B')
         assert result.endswith('_')

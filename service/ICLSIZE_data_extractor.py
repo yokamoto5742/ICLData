@@ -27,7 +27,7 @@ MEASURE_KEYS = ['CCT', 'WTW', 'ACW', 'CLR', 'ATA', 'ACD']
 
 
 def normalize_ocr_text(text: str) -> str:
-    """OCR結果のハイフンの正規化と不要文字を除去"""
+    """OCR結果のハイフンの正規化"""
     normalized = text.strip()
     for hyphen in ['−', '‐', '‑', '‒', '–', '—', '―', 'ー', 'ｰ']:
         normalized = normalized.replace(hyphen, '-')
@@ -39,13 +39,17 @@ def parse_measurement_value(clean_text: str) -> Optional[float]:
     if not clean_text:
         return None
     try:
-        # 先頭が'-'の場合、float変換後に符号を付ける（OCRが'-'を誤読するケース対応）
+        # 先頭が'-'の場合はfloat変換後に符号を付ける（OCRが'-'を誤読するケース対応）
         return -float(clean_text[1:]) if clean_text.startswith('-') else float(clean_text)
     except ValueError:
         return None
 
 
-def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) -> Dict[str, Optional[str]]:
+def extract_measurements(
+        image_path: str,
+        eye_side: str,
+        config: ConfigManager
+) -> Dict[str, Optional[str]]:
     measurements: Dict[str, Optional[str]] = {
         'ファイル名': Path(image_path).name,
         '検査眼': eye_side,
@@ -73,7 +77,7 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
         height, width = image.shape[:2]
         debug_dir = Path(config.config.get('Paths', 'processed_path'))
         debug_dir.mkdir(exist_ok=True)
-        # oem 3: LSTMエンジン、psm 7: 1行テキストとして認識、whitelist で数字と記号のみ許可
+        # psm 7: 1行テキストとして認識
         custom_config = r'--oem 3 --psm 7 -c tessedit_char_whitelist=0123456789-−‐‑‒–—―ーｰ.'
 
         for label in MEASURE_KEYS:
@@ -82,7 +86,6 @@ def extract_measurements(image_path: str, eye_side: str, config: ConfigManager) 
                 logging.error(f"設定セクションが見つかりません: {section}")
                 continue
 
-            # config.ini に保存されている正規化座標(0.0〜1.0)をピクセル座標に変換
             x1 = int(width  * float(config.config.get(section, 'x1')))
             y1 = int(height * float(config.config.get(section, 'y1')))
             x2 = int(width  * float(config.config.get(section, 'x2')))

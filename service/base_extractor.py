@@ -22,12 +22,12 @@ def build_measurement_dataframe(
     units: Dict[str, str],
 ) -> pd.DataFrame:
     """測定値リストを単位付き列名のDataFrameに変換する"""
-    column_rename = {col: f"{col} ({units[col]})" for col in measure_keys}
+    column_rename: Dict[str, str] = {col: f"{col} ({units[col]})" for col in measure_keys}
     renamed_cols = common_columns + [f"{col} ({units[col]})" for col in measure_keys]
     if not measurements:
         return pd.DataFrame(columns=renamed_cols)
     df = pd.DataFrame(measurements)[common_columns + measure_keys]
-    return df.rename(columns=column_rename)
+    return df.rename(columns=column_rename)  # type: ignore
 
 
 def preprocess_image(roi: np.ndarray) -> np.ndarray:

@@ -5,7 +5,7 @@ import pandas as pd
 import pytesseract
 
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import service.base_extractor as base_extractor
 from service.base_extractor import (
@@ -154,14 +154,17 @@ def select_representative_row(df: pd.DataFrame) -> Optional[pd.Series]:
     if median_rows.empty:
         # 完全一致がない場合は中央値との差が最小の行を選ぶ
         df['AvgK_diff'] = abs(df['AvgK (D)'] - median_avgk)
-        min_idx = df['AvgK_diff'].idxmin()
+        min_idx_result: Any = df['AvgK_diff'].idxmin()
+        min_idx = int(min_idx_result) if isinstance(min_idx_result, (int, np.integer)) else min_idx_result
         return df.loc[min_idx].drop('AvgK_diff')
     elif len(median_rows) > 1:
         # AvgKが同値で複数候補がある場合はCYLの中央値との差を基準にする
         median_cyl = df['CYL (D)'].median()
         median_rows['CYL_diff'] = abs(median_rows['CYL (D)'] - median_cyl)
-        min_idx = median_rows['CYL_diff'].idxmin()
-        return median_rows.loc[min_idx].drop('CYL_diff')
+        cyl_diff_series: pd.Series = median_rows['CYL_diff']  # type: ignore
+        min_idx_result_2: Any = cyl_diff_series.idxmin()
+        min_idx_2 = int(min_idx_result_2) if isinstance(min_idx_result_2, (int, np.integer)) else min_idx_result_2
+        return median_rows.loc[min_idx_2].drop('CYL_diff')
     else:
         return median_rows.iloc[0]
 
@@ -184,8 +187,8 @@ def process_directory(
 
 
 def create_separated_dataframe(
-    right_measurements: List[Dict],
-    left_measurements: List[Dict]
+    right_measurements: List[Dict[str, Optional[str]]],
+    left_measurements: List[Dict[str, Optional[str]]]
 ) -> pd.DataFrame:
     """右眼・左眼の元データと採用値を結合したDataFrameを生成する"""
     common_columns = ['ファイル名', '検査眼', '検査日']
@@ -220,7 +223,8 @@ def create_separated_dataframe(
     if not final_dfs:
         return pd.DataFrame()
 
-    combined_df = pd.concat(final_dfs, ignore_index=True)
+    combined_df_result = pd.concat(final_dfs, ignore_index=True)
+    combined_df: pd.DataFrame = combined_df_result if isinstance(combined_df_result, pd.DataFrame) else pd.DataFrame()
 
     # 計算用の一時列を除去する
     for temp_col in ('AvgK_diff', 'CYL_diff'):
@@ -232,6 +236,6 @@ def create_separated_dataframe(
     if '種別' in cols:
         cols.remove('種別')
         cols.append('種別')
-        combined_df = combined_df[cols]
+        combined_df = combined_df[cols]  # type: ignore
 
     return combined_df

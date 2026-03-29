@@ -19,7 +19,7 @@ def setup_logging(config: configparser.ConfigParser | None = None) -> None:
         log_level_value = get_config_value(config, 'LOGGING', 'log_level', 'INFO')
 
         log_directory = str(log_directory_value if log_directory_value is not None else 'logs')
-        log_retention_days = int(log_retention_days_value if log_retention_days_value is not None else 7)
+        log_retention_days = int(log_retention_days_value if log_retention_days_value is not None else 7)  # type: ignore
         project_name = str(project_name_value if project_name_value is not None else 'VoiceScribe')
         log_level = str(log_level_value if log_level_value is not None else 'INFO')
 
@@ -149,7 +149,7 @@ def get_log_info(config: configparser.ConfigParser | None = None) -> dict[str, s
         debug_mode_value = get_config_value(config, 'LOGGING', 'debug_mode', False)
 
         project_name = str(project_name_value if project_name_value is not None else 'project_name')
-        log_retention_days = int(log_retention_days_value if log_retention_days_value is not None else 7)
+        log_retention_days = int(log_retention_days_value if log_retention_days_value is not None else 7)  # type: ignore
         debug_mode = bool(debug_mode_value if debug_mode_value is not None else False)
 
         return {
