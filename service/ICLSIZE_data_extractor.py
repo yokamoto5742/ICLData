@@ -1,10 +1,10 @@
-import cv2
 import logging
+from pathlib import Path
+from typing import Callable, Dict, List, Optional
+
+import cv2
 import pandas as pd
 import pytesseract
-
-from pathlib import Path
-from typing import Callable, Dict, List, Optional, cast
 
 from service.base_extractor import (
     build_measurement_dataframe,
@@ -131,7 +131,7 @@ def create_separated_dataframe(
     try:
         right_df = build_measurement_dataframe(right_measurements, common_columns, MEASURE_KEYS, UNITS)
         left_df = build_measurement_dataframe(left_measurements, common_columns, MEASURE_KEYS, UNITS)
-        return cast(pd.DataFrame, pd.concat([right_df, left_df], ignore_index=True))
+        return pd.concat([right_df, left_df], ignore_index=True)
     except Exception as e:
         logging.error(f"データフレーム作成中にエラーが発生: {str(e)}")
         return pd.DataFrame(columns=common_columns + MEASURE_KEYS)

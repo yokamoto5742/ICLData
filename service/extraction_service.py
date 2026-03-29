@@ -20,7 +20,10 @@ class ExtractionService:
     def __init__(self, config: ConfigManager):
         self.config = config
 
-    def run(self, progress_callback: Callable[[int, str], None]) -> None:
+    def run(self,
+            progress_callback: Callable[[int, str],
+            None]
+            ) -> None:
         right_real = self.config.config.get('Paths', 'Right_Real_path')
         left_real = self.config.config.get('Paths', 'Left_Real_path')
         right_iclsize = self.config.config.get('Paths', 'Right_ICLSIZE_path')
@@ -30,12 +33,12 @@ class ExtractionService:
         self._prepare_debug_dir()
 
         total = sum(_count_jpeg_files(d) for d in [right_real, left_real, right_iclsize, left_iclsize])
-        # リストで包むことでクロージャ内からミュータブルなカウンタとして扱う
-        processed = [0]
+        processed = 0
 
         def per_image(filename: str) -> None:
-            processed[0] += 1
-            pct = int(processed[0] * 100 / total) if total > 0 else 0
+            nonlocal processed
+            processed += 1
+            pct = int(processed * 100 / total) if total > 0 else 0
             progress_callback(pct, filename)
 
         # Real データ処理
