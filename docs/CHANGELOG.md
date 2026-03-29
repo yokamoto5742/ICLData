@@ -4,6 +4,30 @@
 
 このファイルのフォーマットは [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に基づいており、バージョニングは [Semantic Versioning](https://semver.org/lang/ja/) に従います。
 
+## [1.0.2] - 2026-03-29
+
+### 追加
+
+- 定数管理ファイル `utils/constants.py` を新規作成し、プロジェクト全体の定数（JPEG拡張子、フォルダ設定など）を一元化
+
+### 変更
+
+- **base_extractor**: DataFrame生成時の型ヒントを追加し、コードの保守性を向上
+- **Real_data_extractor**: データ結合ロジックを改善し、抽出精度を向上
+- **log_rotation**: ログローテーション設定に型ヒントを追加
+- **extraction_service**: 進行状況カウント機構を改善
+- 定数ファイルの分離に伴い、重複コードを削除してコード品質を改善
+
+### 修正
+
+- **app/main_window.py**: UIテキストとエラーメッセージを修正
+- **test_app_window**: `get_prefix_from_path` のインポート元を修正
+- **test_main_window**: `ExtractionService` のインポート元を修正
+
+### 削除
+
+- `tests/scripts/test_version_manager.py` を削除
+
 ## [1.0.1] - 2026-03-27
 
 ### 追加

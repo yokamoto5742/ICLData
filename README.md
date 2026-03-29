@@ -78,16 +78,19 @@ ICLData/
 │   ├── __init__.py                  # バージョン定義
 │   ├── main_window.py               # UI主要ウィンドウ
 │   ├── backup_manager.py            # バックアップ処理
-│   └── styles.py                    # UI要素のスタイル定義
+│   └── styles.py                    # ボタンスタイル定数
 ├── service/
 │   ├── base_extractor.py            # 測定値抽出の基底クラス
 │   ├── ICLSIZE_data_extractor.py   # ICLSIZE測定値抽出
 │   ├── Real_data_extractor.py      # Real測定値抽出
 │   ├── csv_data_importer.py        # CSV→Excel出力
-│   └── ImageViewer.py              # 画像ビューア
+│   ├── ImageViewer.py              # 画像ビューア
+│   └── image_management_service.py # 画像の移動とバックアップ
 ├── utils/
 │   ├── config.ini                   # 設定ファイル
-│   └── config_manager.py            # 設定管理（UTF-8/cp932対応）
+│   ├── config_manager.py            # 設定管理（UTF-8/cp932対応）
+│   ├── constants.py                 # JPEG拡張子・フォルダ設定定数
+│   └── log_rotation.py              # ログローテーション管理
 ├── scripts/
 │   └── version_manager.py           # バージョン管理
 ├── tests/                           # ユニットテスト
@@ -134,7 +137,7 @@ pyright
 python build.py
 ```
 
-PyInstallerで`dist/ICLData.exe`を生成します。config.ini・ICLData.icoを同梱し、実行時にバージョンが自動インクリメントされます。
+PyInstallerで`dist/ICLData.exe`を生成します。
 
 ## トラブルシューティング
 
@@ -161,8 +164,8 @@ PyInstallerで`dist/ICLData.exe`を生成します。config.ini・ICLData.icoを
 
 ## バージョン情報
 
-- **現在のバージョン**: 1.0.1
-- **最終更新日**: 2026年3月27日
+- **現在のバージョン**: 1.0.2
+- **最終更新日**: 2026年3月29日
 
 ## ライセンス
 

@@ -9,7 +9,7 @@ def make_viewer():
     viewer.image_files = []
     viewer.current_index = 0
     viewer.current_pixmap = None
-    viewer.show_image = cast(MagicMock, MagicMock())
+    viewer.show_image = MagicMock()
     return viewer
 
 
