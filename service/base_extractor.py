@@ -8,8 +8,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Mapping, Optional
 
 from utils.config_manager import ConfigManager
-
-JPEG_EXTENSIONS = {'.jpg', '.jpeg'}
+from utils.constants import JPEG_EXTENSIONS
 
 
 def setup_tesseract(config: ConfigManager) -> None:

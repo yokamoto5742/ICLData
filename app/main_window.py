@@ -29,6 +29,7 @@ from service import csv_data_importer
 from service import extraction_service
 from service import image_management_service
 from utils.config_manager import ConfigManager
+from utils.constants import FOLDER_CONFIG_KEYS
 
 
 class MainWindow(QMainWindow):
@@ -186,7 +187,7 @@ class MainWindow(QMainWindow):
             folder, ok = QInputDialog.getItem(
                 self, "フォルダ選択",
                 "デスクトップに戻す画像フォルダを選択してください：",
-                list(image_management_service.FOLDER_CONFIG_KEYS.keys()),
+                list(FOLDER_CONFIG_KEYS.keys()),
                 0, False
             )
             if not ok:

@@ -3,6 +3,8 @@ from pathlib import Path
 
 from PyQt6.QtWidgets import QMessageBox
 
+from utils.constants import JPEG_EXTENSIONS
+
 
 class BackupManager:
     def __init__(self, parent, config_manager):
@@ -37,7 +39,7 @@ class BackupManager:
     def _backup_images(self, source_path: str, backup_subfolder: str, delete_source: bool = False) -> int:
         copied_files = 0
         for file_path in Path(source_path).iterdir():
-            if file_path.suffix.lower() in ('.jpg', '.jpeg'):
+            if file_path.suffix.lower() in JPEG_EXTENSIONS:
                 try:
                     dst_file = Path(backup_subfolder) / file_path.name
                     shutil.copy2(str(file_path), str(dst_file))
@@ -63,7 +65,7 @@ class BackupManager:
             processed_path = Path(self._config.get('Paths', 'processed_path'))
             if processed_path.exists():
                 for file_path in processed_path.iterdir():
-                    if file_path.suffix.lower() in ('.jpg', '.jpeg'):
+                    if file_path.suffix.lower() in JPEG_EXTENSIONS:
                         file_path.unlink()
 
             return total_copied, backup_path
@@ -86,7 +88,7 @@ class BackupManager:
                     backup_subfolder = Path(backup_path) / source.parent.name / source.name
                     if backup_subfolder.exists():
                         for file_path in source.iterdir():
-                            if file_path.suffix.lower() in ('.jpg', '.jpeg'):
+                            if file_path.suffix.lower() in JPEG_EXTENSIONS:
                                 file_path.unlink()
                         restored_count += self._backup_images(str(backup_subfolder), path)
 

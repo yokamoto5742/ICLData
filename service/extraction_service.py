@@ -5,8 +5,7 @@ from typing import Callable
 
 from service import ICLSIZE_data_extractor, Real_data_extractor
 from utils.config_manager import ConfigManager
-
-JPEG_EXTENSIONS = {'.jpg', '.jpeg'}
+from utils.constants import JPEG_EXTENSIONS
 
 
 def _count_jpeg_files(directory: str) -> int:

@@ -6,10 +6,10 @@ import cv2
 import pandas as pd
 import pytesseract
 
+import service.base_extractor as base_extractor
 from service.base_extractor import (
     build_measurement_dataframe,
     preprocess_image,
-    process_directory as _process_directory,
 )
 from utils.config_manager import ConfigManager
 
@@ -27,7 +27,7 @@ MEASURE_KEYS = ['CCT', 'WTW', 'ACW', 'CLR', 'ATA', 'ACD']
 
 
 def normalize_ocr_text(text: str) -> str:
-    """OCR結果のハイフン正規化と不要文字除去"""
+    """OCR結果のハイフンの正規化と不要文字を除去"""
     normalized = text.strip()
     for hyphen in ['−', '‐', '‑', '‒', '–', '—', '―', 'ー', 'ｰ']:
         normalized = normalized.replace(hyphen, '-')
@@ -118,7 +118,7 @@ def process_directory(
     config: ConfigManager,
     progress_callback: Optional[Callable[[str], None]] = None,
 ) -> List[Dict[str, Optional[str]]]:
-    return _process_directory(
+    return base_extractor.process_directory(
         directory_path, eye_side, config, extract_measurements, UNITS, MEASURE_KEYS, progress_callback
     )
 

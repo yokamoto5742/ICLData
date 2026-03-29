@@ -7,10 +7,10 @@ import pytesseract
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
+import service.base_extractor as base_extractor
 from service.base_extractor import (
     build_measurement_dataframe,
     preprocess_image,
-    process_directory as _process_directory,
 )
 from utils.config_manager import ConfigManager
 
@@ -172,7 +172,7 @@ def process_directory(
     config: ConfigManager,
     progress_callback: Optional[Callable[[str], None]] = None,
 ) -> List[Dict[str, Optional[str]]]:
-    return _process_directory(
+    return base_extractor.process_directory(
         directory_path,
         eye_side,
         config,

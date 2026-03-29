@@ -2,18 +2,9 @@ import os
 import shutil
 
 from pathlib import Path
-from typing import Dict
 
 from utils.config_manager import ConfigManager
-
-JPEG_EXTENSIONS = {'.jpg', '.jpeg'}
-
-FOLDER_CONFIG_KEYS: Dict[str, str] = {
-    "右眼 ICLSIZE": "Right_ICLSIZE_path",
-    "左眼 ICLSIZE": "Left_ICLSIZE_path",
-    "右眼 Real": "Right_Real_path",
-    "左眼 Real": "Left_Real_path",
-}
+from utils.constants import FOLDER_CONFIG_KEYS, JPEG_EXTENSIONS
 
 
 def get_prefix_from_path(path: str) -> str:
