@@ -41,7 +41,7 @@ class MainWindow(QMainWindow):
         self.connect_signals()
 
     def init_ui(self):
-        self.setWindowTitle(f"ICLData {__version__}")
+        self.setWindowTitle(f"ICLData v{__version__}")
         self.setFixedSize(500, 700)
 
         main_widget = QWidget()
@@ -110,7 +110,7 @@ class MainWindow(QMainWindow):
         return section
 
     def _create_image_viewer_section(self) -> QGroupBox:
-        section = QGroupBox("検査画像の表示")
+        section = QGroupBox("検査画像表示")
         layout = QVBoxLayout()
         grid = QGridLayout()
 
@@ -133,7 +133,7 @@ class MainWindow(QMainWindow):
         return section
 
     def _create_system_management_section(self) -> QGroupBox:
-        section = QGroupBox("システム管理")
+        section = QGroupBox("設定")
         layout = QVBoxLayout()
         h_layout = QHBoxLayout()
 
@@ -175,26 +175,26 @@ class MainWindow(QMainWindow):
     def import_images(self, folder_type: str):
         try:
             moved_files = self.image_service.move_from_desktop(folder_type)
-            QMessageBox.information(self, "完了", f"{moved_files}個のファイルを{folder_type}フォルダに移動しました")
+            QMessageBox.information(self, "完了", f"{moved_files}個の画像ファイルを{folder_type}フォルダに移動しました")
         except FileNotFoundError as e:
             QMessageBox.warning(self, "エラー", str(e))
         except (PermissionError, OSError, shutil.Error) as e:
-            QMessageBox.critical(self, "エラー", f"画像の移動中にエラーが発生しました: {str(e)}")
+            QMessageBox.critical(self, "エラー", f"画像ファイルの移動中にエラーが発生しました: {str(e)}")
 
     def return_to_desktop(self):
         try:
             folder, ok = QInputDialog.getItem(
                 self, "フォルダ選択",
-                "復元元のフォルダを選択してください：",
+                "デスクトップに戻す画像フォルダを選択してください：",
                 list(image_management_service.FOLDER_CONFIG_KEYS.keys()),
                 0, False
             )
             if not ok:
                 return
             moved_files = self.image_service.return_to_desktop(folder)
-            QMessageBox.information(self, "完了", f"{moved_files}個のファイルをデスクトップに戻しました")
+            QMessageBox.information(self, "完了", f"{moved_files}個の画像ファイルをデスクトップに戻しました")
         except (FileNotFoundError, PermissionError, OSError, shutil.Error) as e:
-            QMessageBox.critical(self, "エラー", f"画像の移動中にエラーが発生しました: {str(e)}")
+            QMessageBox.critical(self, "エラー", f"画像ファイルの移動中にエラーが発生しました: {str(e)}")
 
     def open_image_folder(self):
         try:
@@ -207,7 +207,7 @@ class MainWindow(QMainWindow):
 
     def extract_data(self):
         try:
-            progress = QProgressDialog("データを抽出中...", None, 0, 100, self)
+            progress = QProgressDialog("検査データを抽出中...", None, 0, 100, self)
             progress.setWindowModality(Qt.WindowModality.WindowModal)
             progress.setWindowTitle("処理中")
             progress.setMinimumDuration(0)
@@ -231,7 +231,7 @@ class MainWindow(QMainWindow):
             )
 
         except Exception as e:
-            QMessageBox.critical(self, "エラー", f"データ抽出中にエラーが発生しました: {str(e)}")
+            QMessageBox.critical(self, "エラー", f"検査データ抽出中にエラーが発生しました: {str(e)}")
 
     def generate_order_form(self):
         try:
@@ -255,14 +255,14 @@ class MainWindow(QMainWindow):
             self.viewer.load_images(str(image_path))
 
         except (FileNotFoundError, OSError) as e:
-            QMessageBox.critical(self, "エラー", f"画像の表示中にエラーが発生しました: {str(e)}")
+            QMessageBox.critical(self, "エラー", f"画像表示中にエラーが発生しました: {str(e)}")
 
     def delete_images(self):
         try:
             reply = QMessageBox.question(
                 self,
                 "確認",
-                "検査画像を削除してもよろしいですか？\n(画像は自動的にバックアップされます)",
+                "画像ファイルを削除してもよろしいですか？\n(画像ファイルは自動的にバックアップされます)",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
             )
 
@@ -272,18 +272,18 @@ class MainWindow(QMainWindow):
                     QMessageBox.information(
                         self,
                         "完了",
-                        f"検査画像を削除し、バックアップを作成しました。\nバックアップ保存先: {backup_path}"
+                        f"画像ファイルを削除しバックアップを作成しました\nバックアップ保存先: {backup_path}"
                     )
 
         except (FileNotFoundError, PermissionError, OSError, shutil.Error) as e:
-            QMessageBox.critical(self, "エラー", f"画像の削除中にエラーが発生しました: {str(e)}")
+            QMessageBox.critical(self, "エラー", f"画像ファイル削除中にエラーが発生しました: {str(e)}")
 
     def restore_backup(self):
         try:
             reply = QMessageBox.question(
                 self,
                 "確認",
-                "バックアップから画像を復元しますか？\n(現在のフォルダ内の画像は上書きされます)",
+                "バックアップから画像ファイルを復元しますか？\n(現在のフォルダ内の画像ファイルは上書きされます)",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
             )
 
@@ -293,10 +293,10 @@ class MainWindow(QMainWindow):
                     QMessageBox.information(
                         self,
                         "完了",
-                        f"バックアップから{restored_count}個の画像を復元しました。"
+                        f"バックアップから{restored_count}個の画像ファイルを復元しました"
                     )
                 else:
-                    QMessageBox.information(self, "情報", "復元可能な画像が見つかりませんでした。")
+                    QMessageBox.information(self, "情報", "復元可能な画像ファイルが見つかりませんでした")
 
         except (FileNotFoundError, PermissionError, OSError, shutil.Error) as e:
             QMessageBox.critical(self, "エラー", f"バックアップの復元中にエラーが発生しました: {str(e)}")
