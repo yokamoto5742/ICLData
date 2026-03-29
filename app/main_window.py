@@ -18,7 +18,7 @@ from PyQt6.QtWidgets import (
 
 from app import __version__
 from app.backup_manager import BackupManager
-from app.styles import (
+from app.button_styles import (
     DANGER_BUTTON_STYLE,
     PRIMARY_BUTTON_STYLE,
     SECONDARY_BUTTON_STYLE,
