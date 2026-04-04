@@ -27,7 +27,7 @@ def build_measurement_dataframe(
     if not measurements:
         return pd.DataFrame(columns=renamed_cols)
     df = pd.DataFrame(measurements)[common_columns + measure_keys]
-    return df.rename(columns=column_rename)  # type: ignore
+    return df.rename(columns=column_rename)
 
 
 def preprocess_image(roi: np.ndarray) -> np.ndarray:
