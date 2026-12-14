@@ -125,12 +125,12 @@ def extract_measurements(
         for i, label in enumerate(measure_items):
             if i < len(numbers):
                 # CYLは画像上では正値だが検査値としてはマイナス符号を付与して格納する
-                if label == 'CYL' and numbers[i] != '0':
+                if label == 'CYL' and numbers[i] != '0.0':
                     measurements[label] = str(-float(numbers[i]))
                 else:
                     measurements[label] = numbers[i]
 
-        if measurements['CYL'] is not None and measurements['CYL'] != '0':
+        if measurements['CYL'] is not None and measurements['CYL'] != '0.0':
             measurements['Axis'] = axis_value
 
     except Exception as e:

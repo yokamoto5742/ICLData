@@ -162,8 +162,8 @@ class TestExtractMeasurements:
 
             result = extract_measurements(str(dummy), 'R', mock_config)
 
-        if result.get('CYL') == '0.0' or result.get('CYL') == '0':
-            assert result.get('Axis') is None
+        assert result['CYL'] == '0.0'
+        assert result['Axis'] is None
 
 
 class TestSelectRepresentativeRow:

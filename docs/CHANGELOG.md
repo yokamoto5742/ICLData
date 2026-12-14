@@ -4,6 +4,12 @@
 
 このファイルのフォーマットは [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に基づいており、バージョニングは [Semantic Versioning](https://semver.org/lang/ja/) に従います。
 
+## [1.0.3] - 2026-12-14
+
+### 修正
+
+- **Real_data_extractor**: Real画像でCYLが0のときに、CYLが -0.0 と出力され、本来空欄になるべきAxisにも値が入る不具合を修正した。CYLは0.0と出力され、Axisは空欄になる
+
 ## [1.0.2] - 2026-03-29
 
 ### 追加
