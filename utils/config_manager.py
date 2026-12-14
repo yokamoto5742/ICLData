@@ -24,14 +24,7 @@ class ConfigManager:
         if not self.config_file.exists():
             raise FileNotFoundError(f"Config file not found: {self.config_file}")
 
-        try:
-            self.config.read(self.config_file, encoding='utf-8')
-        except UnicodeDecodeError:
-            try:
-                content: str = self.config_file.read_bytes().decode('cp932')
-                self.config.read_string(content)
-            except (UnicodeDecodeError, OSError) as e:
-                raise OSError(f"Failed to load config: {e}") from e
+        self.config.read(self.config_file, encoding='utf-8')
 
     def get_path(self, key: str) -> Path:
         return Path(self.config.get('Paths', key))

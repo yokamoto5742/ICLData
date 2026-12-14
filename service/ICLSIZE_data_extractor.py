@@ -64,7 +64,7 @@ def extract_measurements(
         measurements['検査日'] = get_examination_date(image_path_obj)
         image = load_image(image_path_obj)
 
-        debug_dir = Path(config.config.get('Paths', 'processed_path'))
+        debug_dir = config.get_path('processed_path')
         debug_dir.mkdir(exist_ok=True)
         # psm 7: 1行テキストとして認識
         custom_config = r'--oem 3 --psm 7 -c tessedit_char_whitelist=0123456789-−‐‑‒–—―ーｰ.'

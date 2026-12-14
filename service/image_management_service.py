@@ -29,7 +29,7 @@ class ImageManagementService:
 
     def move_from_desktop(self, folder_type: str) -> int:
         desktop_path = Path.home() / 'Desktop'
-        destination_path = Path(self.config.config.get('Paths', f'{folder_type}_path'))
+        destination_path = self.config.get_path(f'{folder_type}_path')
 
         if not destination_path.exists():
             raise FileNotFoundError(f"移動先のディレクトリが存在しません: {destination_path}")
@@ -44,7 +44,7 @@ class ImageManagementService:
 
     def return_to_desktop(self, folder_label: str) -> int:
         config_key = FOLDER_CONFIG_KEYS[folder_label]
-        source_path = Path(self.config.config.get('Paths', config_key))
+        source_path = self.config.get_path(config_key)
         desktop_path = Path.home() / 'Desktop'
         prefix = get_prefix_from_path(str(source_path))
         # プレフィックス部分を除去して元のファイル名を復元

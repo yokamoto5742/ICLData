@@ -1,8 +1,6 @@
 import logging
 import shutil
 
-from pathlib import Path
-
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QGroupBox,
@@ -200,7 +198,7 @@ class MainWindow(QMainWindow):
 
     def open_image_folder(self):
         try:
-            image_path = Path(self.config_manager.config.get('Paths', 'ICLimage_path'))
+            image_path = self.config_manager.get_path('ICLimage_path')
             self.image_service.open_folder(image_path)
         except FileNotFoundError as e:
             QMessageBox.warning(self, "警告", str(e))
@@ -214,7 +212,7 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(self, "エラー", f"検査データ抽出中にエラーが発生しました: {str(e)}")
             return
 
-        output_path = self.config_manager.config.get('Paths', 'output_path')
+        output_path = self.config_manager.get_path('output_path')
         QMessageBox.information(
             self,
             "処理完了",
@@ -239,7 +237,7 @@ class MainWindow(QMainWindow):
 
     def generate_order_form(self):
         try:
-            csv_data_importer.import_data()
+            csv_data_importer.import_data(self.config_manager)
             QMessageBox.information(self, "完了", "計算用ファイルを作成しました")
         except Exception as e:
             logging.exception("計算用ファイル作成中にエラーが発生しました")
@@ -247,12 +245,12 @@ class MainWindow(QMainWindow):
 
     def view_images(self, folder_type: str):
         try:
-            image_path = Path(self.config_manager.config.get('Paths', f'{folder_type}_path'))
+            image_path = self.config_manager.get_path(f'{folder_type}_path')
             if not image_path.exists():
                 QMessageBox.warning(self, "エラー", f"画像フォルダが存在しません: {image_path}")
                 return
 
-            self.viewer = ImageViewer.ImageViewer()
+            self.viewer = ImageViewer.ImageViewer(self.config_manager)
             self.viewer.show()
             self.viewer.load_images(str(image_path))
 

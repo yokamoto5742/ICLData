@@ -10,27 +10,15 @@ from PyQt6.QtWidgets import (QMainWindow, QLabel, QScrollArea,
 from utils.config_manager import ConfigManager
 
 
-def read_config():
-    config_manager = ConfigManager()
-    config_manager.load_config()
-    return {
-        'window_width': config_manager.config.getint('ImageViewer', 'window_width', fallback=1200),
-        'window_height': config_manager.config.getint('ImageViewer', 'window_height', fallback=1000),
-        'window_x': config_manager.config.getint('ImageViewer', 'window_x', fallback=0),
-        'window_y': config_manager.config.getint('ImageViewer', 'window_y', fallback=0)
-    }
-
-
 class ImageViewer(QMainWindow):
-    def __init__(self):
+    def __init__(self, config: ConfigManager) -> None:
         super().__init__()
-        config = read_config()
         self.setWindowTitle("検査画像ビューアー")
         self.setGeometry(
-            config['window_x'],
-            config['window_y'],
-            config['window_width'],
-            config['window_height']
+            config.config.getint('ImageViewer', 'window_x', fallback=0),
+            config.config.getint('ImageViewer', 'window_y', fallback=0),
+            config.config.getint('ImageViewer', 'window_width', fallback=1200),
+            config.config.getint('ImageViewer', 'window_height', fallback=1000)
         )
 
         # メインウィジェットとレイアウト

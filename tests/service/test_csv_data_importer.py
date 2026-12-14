@@ -137,17 +137,12 @@ class TestImportData:
         with patch('service.csv_data_importer.subprocess.Popen') as popen:
             yield popen
 
-    @pytest.fixture(autouse=True)
-    def use_config_ini(self, config_ini: ConfigManager) -> Iterator[None]:
-        with patch('service.csv_data_importer.ConfigManager', return_value=config_ini):
-            yield
-
-    def test_transfers_each_csv_to_fixed_position(self, tmp_path: Path, downloads: Path) -> None:
+    def test_transfers_each_csv_to_fixed_position(self, config_ini: ConfigManager, tmp_path: Path, downloads: Path) -> None:
         """CSVが列の順序のまま決まった行に転記されることを確認"""
         write_iclsize_csv(tmp_path)
         write_real_csv(tmp_path)
 
-        csv_data_importer.import_data()
+        csv_data_importer.import_data(config_ini)
 
         saved_file = next(downloads.glob('*.xlsm'))
         worksheet = load_workbook(saved_file)['転記データ']
@@ -161,36 +156,38 @@ class TestImportData:
 
     @pytest.mark.parametrize('write_csv', [write_iclsize_csv, write_real_csv])
     def test_one_missing_csv_is_allowed(
-            self, write_csv: Callable[[Path], None], tmp_path: Path, downloads: Path) -> None:
+            self, config_ini: ConfigManager, write_csv: Callable[[Path], None], tmp_path: Path, downloads: Path) -> None:
         """片方のCSVだけでも注文書が作られることを確認"""
         write_csv(tmp_path)
-        csv_data_importer.import_data()
+        csv_data_importer.import_data(config_ini)
         assert len(list(downloads.iterdir())) == 1
 
-    def test_both_csv_missing_raises(self, downloads: Path, mock_popen: MagicMock) -> None:
+    def test_both_csv_missing_raises(
+            self, config_ini: ConfigManager, downloads: Path, mock_popen: MagicMock) -> None:
         """CSVが両方ない場合は空の注文書を作らずエラーになることを確認"""
         with pytest.raises(ValueError, match='検査データがありません'):
-            csv_data_importer.import_data()
+            csv_data_importer.import_data(config_ini)
         assert list(downloads.iterdir()) == []
         mock_popen.assert_not_called()
 
     @pytest.mark.parametrize(('write_csv', 'max_rows'), [(write_iclsize_csv, 9), (write_real_csv, 4)])
     def test_row_count_over_limit_raises(
-            self, write_csv: Callable[[Path, int], None], max_rows: int, tmp_path: Path, downloads: Path) -> None:
+            self, config_ini: ConfigManager, write_csv: Callable[[Path, int], None], max_rows: int,
+            tmp_path: Path, downloads: Path) -> None:
         """上限までは転記でき、上限を超えると切り捨てずエラーになることを確認"""
         write_csv(tmp_path, max_rows)
-        csv_data_importer.import_data()
+        csv_data_importer.import_data(config_ini)
         saved_files = list(downloads.iterdir())
         assert len(saved_files) == 1
         saved_files[0].unlink()
 
         write_csv(tmp_path, max_rows + 1)
         with pytest.raises(ValueError, match='右眼'):
-            csv_data_importer.import_data()
+            csv_data_importer.import_data(config_ini)
         assert list(downloads.iterdir()) == []
 
-    def test_missing_template_raises(self, tmp_path: Path) -> None:
+    def test_missing_template_raises(self, config_ini: ConfigManager, tmp_path: Path) -> None:
         """テンプレートがない場合に原因の例外が伝わることを確認"""
         write_real_csv(tmp_path)
         with pytest.raises(FileNotFoundError):
-            csv_data_importer.import_data()
+            csv_data_importer.import_data(config_ini)

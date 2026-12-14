@@ -37,11 +37,8 @@ def _validate_row_count(df: pd.DataFrame, data_name: str, max_rows: int) -> None
             )
 
 
-def import_data() -> None:
-    config_manager = ConfigManager()
-    config_manager.load_config()
-
-    output_path = Path(config_manager.config['Paths']['output_path'])
+def import_data(config: ConfigManager) -> None:
+    output_path = config.get_path('output_path')
     iclsize_file = output_path / 'ICLSIZE_data.csv'
     real_file = output_path / 'Real_data.csv'
     if not iclsize_file.exists() and not real_file.exists():

@@ -72,7 +72,7 @@ def extract_measurements(
         processed_measurements = preprocess_image(roi_measurements)
         processed_axis = preprocess_image(roi_axis)
 
-        debug_output_dir = Path(config.config.get('Paths', 'processed_path'))
+        debug_output_dir = config.get_path('processed_path')
         debug_output_dir.mkdir(exist_ok=True)
 
         cv2.imwrite(str(debug_output_dir / f'processed_{image_path_obj.stem}.jpg'), processed_measurements)

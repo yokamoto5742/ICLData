@@ -4,6 +4,13 @@
 
 このファイルのフォーマットは [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に基づいており、バージョニングは [Semantic Versioning](https://semver.org/lang/ja/) に従います。
 
+## [1.0.8] - 2026-12-14
+
+### 変更
+
+- **csv_data_importer**, **ImageViewer**: 注文書の作成と画像ビューアーの表示のたびに `config.ini` を読み直すのをやめ、起動時に読み込んだ設定を使うようにした。設定を変えたときはアプリの再起動が必要である
+- **config_manager**: `config.ini` を cp932 で読み直す処理を削除した。`config.ini` は UTF-8 で保存する必要がある
+
 ## [1.0.7] - 2026-12-14
 
 ### 変更

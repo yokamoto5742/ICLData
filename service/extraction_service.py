@@ -30,7 +30,7 @@ class ExtractionService:
 
         self._prepare_debug_dir()
 
-        total = sum(_count_jpeg_files(self.config.config.get('Paths', key)) for key in FOLDER_CONFIG_KEYS.values())
+        total = sum(_count_jpeg_files(str(self.config.get_path(key))) for key in FOLDER_CONFIG_KEYS.values())
         processed = 0
 
         def per_image(filename: str) -> None:
@@ -46,7 +46,7 @@ class ExtractionService:
                     progress_callback: Callable[[str], None]) -> None:
         right, left = (
             extractor.process_directory(
-                self.config.config.get('Paths', f'{side}_{image_type}_path'), side[0], self.config, progress_callback)
+                str(self.config.get_path(f'{side}_{image_type}_path')), side[0], self.config, progress_callback)
             for side in ('Right', 'Left')
         )
         if right or left:
@@ -55,7 +55,7 @@ class ExtractionService:
 
     def _prepare_debug_dir(self) -> None:
         """デバッグ用の前処理画像保存ディレクトリを毎回リセットして再作成する"""
-        debug_dir = Path(self.config.config.get('Paths', 'processed_path'))
+        debug_dir = self.config.get_path('processed_path')
         if debug_dir.exists():
             shutil.rmtree(debug_dir)
         debug_dir.mkdir(exist_ok=True)
