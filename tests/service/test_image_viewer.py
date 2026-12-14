@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 
 def make_viewer():
     """ImageViewerインスタンスをモックで生成する"""
-    from service.ImageViewer import ImageViewer
+    from service.image_viewer import ImageViewer
     viewer = ImageViewer.__new__(ImageViewer)
     viewer.image_files = []
     viewer.current_index = 0
@@ -133,7 +133,7 @@ class TestShowImage:
 
     def test_invalid_index_does_nothing(self):
         """範囲外のインデックスで何も起きないことを確認"""
-        from service.ImageViewer import ImageViewer
+        from service.image_viewer import ImageViewer
         viewer = ImageViewer.__new__(ImageViewer)
         viewer.image_files = [Path('a.jpg')]
         viewer.current_index = 0
@@ -150,7 +150,7 @@ class TestShowImage:
         img_file = tmp_path / 'test.jpg'
         (tmp_path / 'test.jpg').touch()
 
-        from service.ImageViewer import ImageViewer
+        from service.image_viewer import ImageViewer
         viewer = ImageViewer.__new__(ImageViewer)
         viewer.image_files = [img_file]
         viewer.current_index = 0
@@ -164,9 +164,9 @@ class TestShowImage:
         mock_image.isNull.return_value = False
         mock_image.convertToFormat.return_value = mock_image
 
-        with patch('service.ImageViewer.QImageReader') as mock_reader_cls, \
-             patch('service.ImageViewer.QPixmap'), \
-             patch('service.ImageViewer.QMessageBox.warning'):
+        with patch('service.image_viewer.QImageReader') as mock_reader_cls, \
+             patch('service.image_viewer.QPixmap'), \
+             patch('service.image_viewer.QMessageBox.warning'):
 
             mock_reader = MagicMock()
             mock_reader.read.return_value = mock_image
@@ -181,7 +181,7 @@ class TestShowImage:
         img_file = tmp_path / 'corrupt.jpg'
         (tmp_path / 'corrupt.jpg').touch()
 
-        from service.ImageViewer import ImageViewer
+        from service.image_viewer import ImageViewer
         viewer = ImageViewer.__new__(ImageViewer)
         viewer.image_files = [img_file]
         viewer.current_index = 0
@@ -191,8 +191,8 @@ class TestShowImage:
         mock_image.isNull.return_value = True
         mock_image.convertToFormat.return_value = mock_image
 
-        with patch('service.ImageViewer.QImageReader') as mock_reader_cls, \
-             patch('service.ImageViewer.QMessageBox.warning') as mock_warn:
+        with patch('service.image_viewer.QImageReader') as mock_reader_cls, \
+             patch('service.image_viewer.QMessageBox.warning') as mock_warn:
 
             mock_reader = MagicMock()
             mock_reader.read.return_value = mock_image

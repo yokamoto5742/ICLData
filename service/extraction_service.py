@@ -3,7 +3,7 @@ from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
 
-from service import ICLSIZE_data_extractor, Real_data_extractor
+from service import iclsize_data_extractor, real_data_extractor
 from utils.config_manager import ConfigManager
 from utils.constants import FOLDER_CONFIG_KEYS
 from utils.image_files import list_jpeg_files
@@ -34,8 +34,8 @@ class ExtractionService:
             pct = int(processed * 100 / total) if total > 0 else 0
             progress_callback(pct, filename)
 
-        self._export_csv(Real_data_extractor, 'Real', real_output, per_image)
-        self._export_csv(ICLSIZE_data_extractor, 'ICLSIZE', iclsize_output, per_image)
+        self._export_csv(real_data_extractor, 'Real', real_output, per_image)
+        self._export_csv(iclsize_data_extractor, 'ICLSIZE', iclsize_output, per_image)
 
     def _export_csv(self, extractor: ModuleType, image_type: str, output_file: Path,
                     progress_callback: Callable[[str], None]) -> None:

@@ -23,8 +23,8 @@ class TestExtractionServiceRun:
 
         callback = MagicMock()
 
-        with patch('service.extraction_service.Real_data_extractor') as mock_real, \
-             patch('service.extraction_service.ICLSIZE_data_extractor') as mock_iclsize, \
+        with patch('service.extraction_service.real_data_extractor') as mock_real, \
+             patch('service.extraction_service.iclsize_data_extractor') as mock_iclsize, \
              patch('service.extraction_service.shutil.rmtree'), \
              patch('pathlib.Path.mkdir'):
 
@@ -53,8 +53,8 @@ class TestExtractionServiceRun:
         def callback(pct: int, filename: str) -> None:
             percentages.append(pct)
 
-        with patch('service.extraction_service.Real_data_extractor') as mock_real, \
-             patch('service.extraction_service.ICLSIZE_data_extractor') as mock_iclsize, \
+        with patch('service.extraction_service.real_data_extractor') as mock_real, \
+             patch('service.extraction_service.iclsize_data_extractor') as mock_iclsize, \
              patch('service.extraction_service.shutil.rmtree'), \
              patch('pathlib.Path.mkdir'):
 
@@ -82,8 +82,8 @@ class TestExtractionServiceRun:
         iclsize_csv.touch()
 
 
-        with patch('service.extraction_service.Real_data_extractor') as mock_real, \
-             patch('service.extraction_service.ICLSIZE_data_extractor') as mock_iclsize, \
+        with patch('service.extraction_service.real_data_extractor') as mock_real, \
+             patch('service.extraction_service.iclsize_data_extractor') as mock_iclsize, \
              patch('service.extraction_service.shutil.rmtree'):
 
             mock_real.process_directory.return_value = []
@@ -103,7 +103,7 @@ class TestExtractionServiceRun:
         iclsize_csv.touch()
 
 
-        with patch('service.extraction_service.Real_data_extractor') as mock_real:
+        with patch('service.extraction_service.real_data_extractor') as mock_real:
             mock_real.process_directory.side_effect = ValueError('ocr failed')
             with pytest.raises(ValueError):
                 service.run(lambda pct, fn: None)
@@ -118,8 +118,8 @@ class TestExtractionServiceRun:
         (processed_dir / 'old.jpg').touch()
 
 
-        with patch('service.extraction_service.Real_data_extractor') as mock_real, \
-             patch('service.extraction_service.ICLSIZE_data_extractor') as mock_iclsize:
+        with patch('service.extraction_service.real_data_extractor') as mock_real, \
+             patch('service.extraction_service.iclsize_data_extractor') as mock_iclsize:
 
             mock_real.process_directory.return_value = []
             mock_iclsize.process_directory.return_value = []

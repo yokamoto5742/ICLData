@@ -6,7 +6,7 @@ import pytest
 from unittest.mock import patch
 
 from service.base_extractor import Measurements
-from service.Real_data_extractor import (
+from service.real_data_extractor import (
     MEASURE_KEYS,
     UNITS,
     create_separated_dataframe,
@@ -106,8 +106,8 @@ class TestExtractMeasurements:
 
         with patch('cv2.imread', return_value=mock_image), \
              patch('cv2.imwrite'), \
-             patch('service.Real_data_extractor.extract_measurement_region') as mock_roi, \
-             patch('service.Real_data_extractor.preprocess_image') as mock_pre, \
+             patch('service.real_data_extractor.extract_measurement_region') as mock_roi, \
+             patch('service.real_data_extractor.preprocess_image') as mock_pre, \
              patch('pytesseract.image_to_string', side_effect=ocr_side_effect):
 
             fake_roi = np.ones((50, 50, 3), dtype=np.uint8)
@@ -132,8 +132,8 @@ class TestExtractMeasurements:
 
         with patch('cv2.imread', return_value=mock_image), \
              patch('cv2.imwrite'), \
-             patch('service.Real_data_extractor.extract_measurement_region') as mock_roi, \
-             patch('service.Real_data_extractor.preprocess_image') as mock_pre, \
+             patch('service.real_data_extractor.extract_measurement_region') as mock_roi, \
+             patch('service.real_data_extractor.preprocess_image') as mock_pre, \
              patch('pytesseract.image_to_string', side_effect=ocr_side_effect):
 
             fake_roi = np.ones((50, 50, 3), dtype=np.uint8)
@@ -162,8 +162,8 @@ class TestExtractMeasurements:
 
         with patch('cv2.imread', return_value=mock_image), \
              patch('cv2.imwrite'), \
-             patch('service.Real_data_extractor.extract_measurement_region') as mock_roi, \
-             patch('service.Real_data_extractor.preprocess_image') as mock_pre, \
+             patch('service.real_data_extractor.extract_measurement_region') as mock_roi, \
+             patch('service.real_data_extractor.preprocess_image') as mock_pre, \
              patch('pytesseract.image_to_string', side_effect=ocr_side_effect):
 
             fake_roi = np.ones((50, 50, 3), dtype=np.uint8)
@@ -187,7 +187,7 @@ class TestExtractMeasurements:
 
         with patch('cv2.imread', return_value=fake_roi), \
              patch('cv2.imwrite'), \
-             patch('service.Real_data_extractor.extract_measurement_region', return_value=(fake_roi, fake_roi)), \
+             patch('service.real_data_extractor.extract_measurement_region', return_value=(fake_roi, fake_roi)), \
              patch('pytesseract.image_to_string', return_value=ocr_text):
             extract_measurements(dummy, 'R', mock_config)
 

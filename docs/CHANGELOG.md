@@ -4,6 +4,12 @@
 
 このファイルのフォーマットは [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に基づいており、バージョニングは [Semantic Versioning](https://semver.org/lang/ja/) に従います。
 
+## [1.0.12] - 2026-12-14
+
+### 変更
+
+- **service**: モジュール名を PEP 8 に合わせて小文字に統一した。Real_data_extractor は real_data_extractor、ICLSIZE_data_extractor は iclsize_data_extractor、ImageViewer は image_viewer になった。アプリの動作は変わらない
+
 ## [1.0.11] - 2026-12-14
 
 ### 変更

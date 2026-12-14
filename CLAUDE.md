@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 眼科検査装置の画面を保存した JPEG を Tesseract で OCR し、CSV を経由して ICL/IPCL レンズの Excel 注文書に転記する Windows 用 PyQt6 デスクトップアプリ。
 
 1. `service/image_management_service.py`: デスクトップにある、ファイル名が数字のみの JPEG を `{Right|Left}/{Real|ICLSIZE}` フォルダへ移動する
-2. `service/extraction_service.py`: `Real_data_extractor` と `ICLSIZE_data_extractor` で OCR し、`output_path` に `Real_data.csv` と `ICLSIZE_data.csv` を書き出す
+2. `service/extraction_service.py`: `real_data_extractor` と `iclsize_data_extractor` で OCR し、`output_path` に `Real_data.csv` と `ICLSIZE_data.csv` を書き出す
 3. `service/csv_data_importer.py`: CSV を `IPCL検査データ注文書.xlsm` に転記し、`~/Downloads` に別名で保存して Excel で開く
 
 ## コマンド

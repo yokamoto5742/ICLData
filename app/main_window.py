@@ -23,10 +23,10 @@ from app.button_styles import (
     SECONDARY_BUTTON_STYLE,
     SUCCESS_BUTTON_STYLE,
 )
-from service import ImageViewer
 from service import csv_data_importer
 from service import extraction_service
 from service import image_management_service
+from service import image_viewer
 from utils.config_manager import ConfigManager
 from utils.constants import FOLDER_CONFIG_KEYS
 
@@ -220,7 +220,7 @@ class MainWindow(QMainWindow):
                 QMessageBox.warning(self, "エラー", f"画像フォルダが存在しません: {image_path}")
                 return
 
-            self.viewer = ImageViewer.ImageViewer(self.config_manager)
+            self.viewer = image_viewer.ImageViewer(self.config_manager)
             self.viewer.show()
             self.viewer.load_images(image_path)
 

@@ -5,7 +5,7 @@ import pytest
 from unittest.mock import patch
 
 from service.base_extractor import Measurements
-from service.ICLSIZE_data_extractor import (
+from service.iclsize_data_extractor import (
     create_separated_dataframe,
     extract_measurements,
     normalize_ocr_text,
