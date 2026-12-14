@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from service.image_management_service import ImageManagementService
+from service.image_management_service import ImageManagementService, get_prefix_from_path
 from utils.config_manager import ConfigManager
 
 
@@ -13,6 +13,11 @@ def desktop(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     desktop_path = tmp_path / 'home' / 'Desktop'
     desktop_path.mkdir(parents=True)
     return desktop_path
+
+
+def test_prefix_uses_last_two_folders() -> None:
+    """末尾2階層のフォルダ名からプレフィックスを作ることを確認"""
+    assert get_prefix_from_path('/root/Parent/Child') == 'Parent_Child_'
 
 
 class TestMoveFromDesktop:

@@ -95,7 +95,7 @@ class TestProcessDirectory:
         assert len(result) == 1
         extract_fn.assert_called_once()
 
-    def test_logs_warning_when_no_measure_values(self, mock_config, tmp_path):
+    def test_logs_warning_when_no_measure_values(self, mock_config, tmp_path, caplog):
         """measure_keysが指定されているが全値Noneの場合にwarningログが出ることを確認"""
         (tmp_path / 'img.jpg').touch()
 
@@ -104,6 +104,7 @@ class TestProcessDirectory:
 
         result = process_directory(str(tmp_path), 'R', mock_config, empty_extract, ['CCT'])
         assert len(result) == 1
+        assert '測定値が取得できませんでした: img.jpg' in caplog.text
 
     def test_extract_fn_exception_does_not_stop_processing(self, mock_config, tmp_path):
         """1ファイルでエラーが発生しても他のファイルを処理し続けることを確認"""

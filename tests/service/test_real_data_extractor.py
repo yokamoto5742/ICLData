@@ -114,9 +114,7 @@ class TestExtractMeasurements:
 
             result = extract_measurements(str(dummy), 'R', mock_config)
 
-        cyl_value = result.get('CYL')
-        if cyl_value is not None and cyl_value != '0.0':
-            assert float(cyl_value) < 0
+        assert result['CYL'] == '-1.5'
 
     def test_ocr_value_error_skipped(self, mock_config, tmp_path):
         """OCR解析でValueErrorが発生した行がスキップされることを確認"""

@@ -25,22 +25,6 @@ def make_main_window(tmp_path):
     return window
 
 
-class TestGetPrefixFromPath:
-    """get_prefix_from_path のテスト"""
-
-    def test_returns_correct_prefix(self):
-        """正しいプレフィックスが返ることを確認"""
-        from service.image_management_service import get_prefix_from_path
-        result = get_prefix_from_path('/root/Parent/Child')
-        assert result == 'Parent_Child_'
-
-    def test_prefix_ends_with_underscore(self):
-        """プレフィックスが_で終わることを確認"""
-        from service.image_management_service import get_prefix_from_path
-        result = get_prefix_from_path('/a/b/c')
-        assert result.endswith('_')
-
-
 class TestImportImages:
     """import_images のテスト"""
 
