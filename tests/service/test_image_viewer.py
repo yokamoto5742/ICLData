@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import cast
 from unittest.mock import MagicMock, patch
 
@@ -22,7 +23,7 @@ class TestLoadImages:
         (tmp_path / 'b.jpeg').touch()
 
         viewer = make_viewer()
-        viewer.load_images(str(tmp_path))
+        viewer.load_images(tmp_path)
 
         assert len(viewer.image_files) == 2
         cast(MagicMock, viewer.show_image).assert_called_once_with(0)
@@ -32,7 +33,7 @@ class TestLoadImages:
         viewer = make_viewer()
 
         with patch('PyQt6.QtWidgets.QMessageBox.warning') as mock_warn:
-            viewer.load_images(str(tmp_path))
+            viewer.load_images(tmp_path)
 
         mock_warn.assert_called_once()
 
@@ -42,7 +43,7 @@ class TestLoadImages:
         (tmp_path / 'doc.txt').touch()
 
         viewer = make_viewer()
-        viewer.load_images(str(tmp_path))
+        viewer.load_images(tmp_path)
 
         assert len(viewer.image_files) == 1
 
@@ -53,8 +54,8 @@ class TestLoadImages:
         (dir1 / 'a.jpg').touch()
 
         viewer = make_viewer()
-        viewer.load_images(str(dir1))
-        viewer.load_images(str(dir1))
+        viewer.load_images(dir1)
+        viewer.load_images(dir1)
 
         assert len(viewer.image_files) == 2
 
@@ -65,7 +66,7 @@ class TestShowNextImage:
     def test_increments_index(self):
         """show_next_imageがインデックスを1増やすことを確認"""
         viewer = make_viewer()
-        viewer.image_files = ['a.jpg', 'b.jpg', 'c.jpg']
+        viewer.image_files = [Path('a.jpg'), Path('b.jpg'), Path('c.jpg')]
         viewer.current_index = 0
 
         viewer.show_next_image()
@@ -75,7 +76,7 @@ class TestShowNextImage:
     def test_does_not_exceed_last_index(self):
         """最後のインデックスを超えないことを確認"""
         viewer = make_viewer()
-        viewer.image_files = ['a.jpg', 'b.jpg']
+        viewer.image_files = [Path('a.jpg'), Path('b.jpg')]
         viewer.current_index = 1
 
         viewer.show_next_image()
@@ -85,7 +86,7 @@ class TestShowNextImage:
     def test_from_middle_goes_to_next(self):
         """中間インデックスから次へ移動することを確認"""
         viewer = make_viewer()
-        viewer.image_files = ['a.jpg', 'b.jpg', 'c.jpg']
+        viewer.image_files = [Path('a.jpg'), Path('b.jpg'), Path('c.jpg')]
         viewer.current_index = 1
 
         viewer.show_next_image()
@@ -99,7 +100,7 @@ class TestShowPreviousImage:
     def test_decrements_index(self):
         """show_previous_imageがインデックスを1減らすことを確認"""
         viewer = make_viewer()
-        viewer.image_files = ['a.jpg', 'b.jpg', 'c.jpg']
+        viewer.image_files = [Path('a.jpg'), Path('b.jpg'), Path('c.jpg')]
         viewer.current_index = 2
 
         viewer.show_previous_image()
@@ -109,7 +110,7 @@ class TestShowPreviousImage:
     def test_does_not_go_below_zero(self):
         """インデックスが0を下回らないことを確認"""
         viewer = make_viewer()
-        viewer.image_files = ['a.jpg', 'b.jpg']
+        viewer.image_files = [Path('a.jpg'), Path('b.jpg')]
         viewer.current_index = 0
 
         viewer.show_previous_image()
@@ -119,7 +120,7 @@ class TestShowPreviousImage:
     def test_from_last_goes_to_previous(self):
         """最後のインデックスから前へ移動することを確認"""
         viewer = make_viewer()
-        viewer.image_files = ['a.jpg', 'b.jpg', 'c.jpg']
+        viewer.image_files = [Path('a.jpg'), Path('b.jpg'), Path('c.jpg')]
         viewer.current_index = 2
 
         viewer.show_previous_image()
@@ -134,7 +135,7 @@ class TestShowImage:
         """範囲外のインデックスで何も起きないことを確認"""
         from service.ImageViewer import ImageViewer
         viewer = ImageViewer.__new__(ImageViewer)
-        viewer.image_files = ['a.jpg']
+        viewer.image_files = [Path('a.jpg')]
         viewer.current_index = 0
         viewer.current_pixmap = None
 
@@ -146,7 +147,7 @@ class TestShowImage:
 
     def test_valid_index_reads_image(self, tmp_path):
         """有効なインデックスでQImageReaderが呼び出されることを確認"""
-        img_file = str(tmp_path / 'test.jpg')
+        img_file = tmp_path / 'test.jpg'
         (tmp_path / 'test.jpg').touch()
 
         from service.ImageViewer import ImageViewer
@@ -173,11 +174,11 @@ class TestShowImage:
 
             viewer.show_image(0)
 
-        mock_reader_cls.assert_called_once_with(img_file)
+        mock_reader_cls.assert_called_once_with(str(img_file))
 
     def test_null_image_shows_warning(self, tmp_path):
         """破損画像（isNull=True）でwarningが表示されることを確認"""
-        img_file = str(tmp_path / 'corrupt.jpg')
+        img_file = tmp_path / 'corrupt.jpg'
         (tmp_path / 'corrupt.jpg').touch()
 
         from service.ImageViewer import ImageViewer

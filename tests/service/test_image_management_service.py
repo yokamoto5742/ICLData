@@ -17,7 +17,7 @@ def desktop(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def test_prefix_uses_last_two_folders() -> None:
     """末尾2階層のフォルダ名からプレフィックスを作ることを確認"""
-    assert get_prefix_from_path('/root/Parent/Child') == 'Parent_Child_'
+    assert get_prefix_from_path(Path('/root/Parent/Child')) == 'Parent_Child_'
 
 
 class TestMoveFromDesktop:

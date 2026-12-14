@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 from unittest.mock import MagicMock
 
@@ -57,13 +59,13 @@ class TestProcessDirectory:
     def test_nonexistent_directory_returns_empty(self, mock_config):
         """存在しないディレクトリを渡すと空リストを返すことを確認"""
         extract_fn = self._make_mock_extract_fn()
-        result = process_directory('/nonexistent/dir', 'R', mock_config, extract_fn, ['CCT'])
+        result = process_directory(Path('/nonexistent/dir'), 'R', mock_config, extract_fn, ['CCT'])
         assert result == []
 
     def test_empty_directory_returns_empty(self, mock_config, tmp_path):
         """空のディレクトリを渡すと空リストを返すことを確認"""
         extract_fn = self._make_mock_extract_fn()
-        result = process_directory(str(tmp_path), 'R', mock_config, extract_fn, ['CCT'])
+        result = process_directory(tmp_path, 'R', mock_config, extract_fn, ['CCT'])
         assert result == []
 
     def test_processes_jpeg_files(self, mock_config, tmp_path):
@@ -72,7 +74,7 @@ class TestProcessDirectory:
         (tmp_path / 'img2.jpeg').touch()
 
         extract_fn = self._make_mock_extract_fn()
-        result = process_directory(str(tmp_path), 'R', mock_config, extract_fn, ['CCT'])
+        result = process_directory(tmp_path, 'R', mock_config, extract_fn, ['CCT'])
         assert len(result) == 2
         assert extract_fn.call_count == 2
 
@@ -83,7 +85,7 @@ class TestProcessDirectory:
         (tmp_path / 'data.csv').touch()
 
         extract_fn = self._make_mock_extract_fn()
-        result = process_directory(str(tmp_path), 'R', mock_config, extract_fn, ['CCT'])
+        result = process_directory(tmp_path, 'R', mock_config, extract_fn, ['CCT'])
         assert len(result) == 1
 
     def test_single_file_directory(self, mock_config, tmp_path):
@@ -91,7 +93,7 @@ class TestProcessDirectory:
         (tmp_path / 'only.jpg').touch()
 
         extract_fn = self._make_mock_extract_fn()
-        result = process_directory(str(tmp_path), 'L', mock_config, extract_fn, ['CCT'])
+        result = process_directory(tmp_path, 'L', mock_config, extract_fn, ['CCT'])
         assert len(result) == 1
         extract_fn.assert_called_once()
 
@@ -102,7 +104,7 @@ class TestProcessDirectory:
         def empty_extract(path, eye, cfg):
             return {'ファイル名': 'img.jpg', '検査眼': 'R', '検査日': None, 'CCT': None}
 
-        result = process_directory(str(tmp_path), 'R', mock_config, empty_extract, ['CCT'])
+        result = process_directory(tmp_path, 'R', mock_config, empty_extract, ['CCT'])
         assert len(result) == 1
         assert '測定値が取得できませんでした: img.jpg' in caplog.text
 
@@ -120,5 +122,5 @@ class TestProcessDirectory:
                 raise RuntimeError('mock error')
             return {'ファイル名': 'img2.jpg', '検査眼': 'R', '検査日': None}
 
-        result = process_directory(str(tmp_path), 'R', mock_config, flaky_extract, ['CCT'])
+        result = process_directory(tmp_path, 'R', mock_config, flaky_extract, ['CCT'])
         assert len(result) == 1

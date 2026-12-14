@@ -52,21 +52,20 @@ def parse_numbers(ocr_text: str) -> list[str]:
 
 
 def extract_measurements(
-        image_path: str,
+        image_path: Path,
         eye_side: str,
         config: ConfigManager
 ) -> Measurements:
-    image_path_obj = Path(image_path)
     measurements: Measurements = {
-        'ファイル名': image_path_obj.name,
+        'ファイル名': image_path.name,
         '検査眼': eye_side,
         '検査日': None,
     }
     measurements.update(dict.fromkeys(MEASURE_KEYS))
 
     try:
-        measurements['検査日'] = get_examination_date(image_path_obj)
-        image = load_image(image_path_obj)
+        measurements['検査日'] = get_examination_date(image_path)
+        image = load_image(image_path)
 
         roi_measurements, roi_axis = extract_measurement_region(image, config)
         processed_measurements = preprocess_image(roi_measurements)
@@ -75,8 +74,8 @@ def extract_measurements(
         debug_output_dir = config.get_path('processed_path')
         debug_output_dir.mkdir(exist_ok=True)
 
-        cv2.imwrite(str(debug_output_dir / f'processed_{image_path_obj.stem}.jpg'), processed_measurements)
-        cv2.imwrite(str(debug_output_dir / f'processed_axis_{image_path_obj.stem}.jpg'), processed_axis)
+        cv2.imwrite(str(debug_output_dir / f'processed_{image_path.stem}.jpg'), processed_measurements)
+        cv2.imwrite(str(debug_output_dir / f'processed_axis_{image_path.stem}.jpg'), processed_axis)
 
         # psm 6: 均一なブロックテキストとして認識 psm 7: 1行のみ認識
         custom_config_measurements = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789.'
@@ -89,7 +88,7 @@ def extract_measurements(
         numbers = parse_numbers(text_measurements)
         measure_items = ['Ks', 'Kf', 'CYL', 'AvgK', 'AA', 'ACCP']
         if len(numbers) != len(measure_items):
-            logging.warning(f"測定値の行数が想定と異なります: {image_path_obj.name} ({len(numbers)}行)")
+            logging.warning(f"測定値の行数が想定と異なります: {image_path.name} ({len(numbers)}行)")
         measurements.update(zip(measure_items, numbers))
 
         cyl = measurements['CYL']
@@ -122,13 +121,13 @@ def select_representative_row(df: pd.DataFrame) -> pd.Series | None:
 
 
 def process_directory(
-    directory_path: str,
+    directory: Path,
     eye_side: str,
     config: ConfigManager,
     progress_callback: Callable[[str], None] | None = None,
 ) -> list[Measurements]:
     return base_extractor.process_directory(
-        directory_path,
+        directory,
         eye_side,
         config,
         extract_measurements,

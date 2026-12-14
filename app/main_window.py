@@ -35,7 +35,7 @@ class MainWindow(QMainWindow):
     def __init__(self, config: ConfigManager):
         super().__init__()
         self.config_manager = config
-        self.backup_manager = BackupManager(self, config)
+        self.backup_manager = BackupManager(config)
         self.image_service = image_management_service.ImageManagementService(config)
         self.init_ui()
         self.connect_signals()
@@ -222,10 +222,14 @@ class MainWindow(QMainWindow):
 
             self.viewer = ImageViewer.ImageViewer(self.config_manager)
             self.viewer.show()
-            self.viewer.load_images(str(image_path))
+            self.viewer.load_images(image_path)
 
         except OSError as e:
             QMessageBox.critical(self, "エラー", f"画像表示中にエラーが発生しました: {str(e)}")
+
+    def _show_failed_files(self, failed_files: list[str]) -> None:
+        if failed_files:
+            QMessageBox.warning(self, "警告", "次のファイルを処理できませんでした:\n" + "\n".join(failed_files))
 
     def delete_images(self):
         try:
@@ -239,12 +243,13 @@ class MainWindow(QMainWindow):
             if reply != QMessageBox.StandardButton.Yes:
                 return
 
-            total_copied, backup_path = self.backup_manager.perform_backup(delete_source=True)
+            total_copied, failed_files = self.backup_manager.perform_backup(delete_source=True)
+            self._show_failed_files(failed_files)
             if total_copied > 0:
                 QMessageBox.information(
                     self,
                     "完了",
-                    f"画像ファイルを削除しバックアップを作成しました\nバックアップ保存先: {backup_path}"
+                    f"画像ファイルを削除しバックアップを作成しました\nバックアップ保存先: {self.backup_manager.backup_path}"
                 )
 
         except OSError as e:
@@ -262,14 +267,15 @@ class MainWindow(QMainWindow):
             if reply != QMessageBox.StandardButton.Yes:
                 return
 
-            restored_count = self.backup_manager.restore_from_backup()
+            restored_count, failed_files = self.backup_manager.restore_from_backup()
+            self._show_failed_files(failed_files)
             if restored_count > 0:
                 QMessageBox.information(
                     self,
                     "完了",
                     f"バックアップから{restored_count}個の画像ファイルを復元しました"
                 )
-            else:
+            elif not failed_files:
                 QMessageBox.information(self, "情報", "復元可能な画像ファイルが見つかりませんでした")
 
         except OSError as e:
@@ -286,7 +292,8 @@ class MainWindow(QMainWindow):
             )
 
             if reply == QMessageBox.StandardButton.Yes:
-                total_copied, _backup_path = self.backup_manager.perform_backup(delete_source=True)
+                total_copied, failed_files = self.backup_manager.perform_backup(delete_source=True)
+                self._show_failed_files(failed_files)
                 if total_copied > 0:
                     QMessageBox.information(self, "完了", "バックアップが完了しました")
 

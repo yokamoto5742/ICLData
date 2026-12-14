@@ -5,14 +5,8 @@ from types import ModuleType
 
 from service import ICLSIZE_data_extractor, Real_data_extractor
 from utils.config_manager import ConfigManager
-from utils.constants import FOLDER_CONFIG_KEYS, JPEG_EXTENSIONS
-
-
-def _count_jpeg_files(directory: str) -> int:
-    path = Path(directory)
-    if not path.exists():
-        return 0
-    return sum(1 for f in path.iterdir() if f.suffix.lower() in JPEG_EXTENSIONS)
+from utils.constants import FOLDER_CONFIG_KEYS
+from utils.image_files import list_jpeg_files
 
 
 class ExtractionService:
@@ -30,7 +24,8 @@ class ExtractionService:
 
         self._prepare_debug_dir()
 
-        total = sum(_count_jpeg_files(str(self.config.get_path(key))) for key in FOLDER_CONFIG_KEYS.values())
+        image_folders = [self.config.get_path(key) for key in FOLDER_CONFIG_KEYS.values()]
+        total = sum(len(list_jpeg_files(folder)) for folder in image_folders if folder.exists())
         processed = 0
 
         def per_image(filename: str) -> None:
@@ -46,7 +41,7 @@ class ExtractionService:
                     progress_callback: Callable[[str], None]) -> None:
         right, left = (
             extractor.process_directory(
-                str(self.config.get_path(f'{side}_{image_type}_path')), side[0], self.config, progress_callback)
+                self.config.get_path(f'{side}_{image_type}_path'), side[0], self.config, progress_callback)
             for side in ('Right', 'Left')
         )
         if right or left:

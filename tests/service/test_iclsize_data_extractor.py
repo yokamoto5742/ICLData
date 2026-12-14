@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 from unittest.mock import patch
@@ -87,30 +89,30 @@ class TestExtractMeasurements:
 
     def test_file_not_found_returns_error_key(self, mock_config):
         """存在しないファイルパスを渡すとエラーキーが含まれることを確認"""
-        result = extract_measurements('/nonexistent/path/image.jpg', 'R', mock_config)
+        result = extract_measurements(Path('/nonexistent/path/image.jpg'), 'R', mock_config)
         assert 'エラー' in result
 
     def test_returns_all_required_keys(self, mock_config, tmp_path):
         """戻り値の辞書に必要なキーが含まれることを確認"""
-        result = extract_measurements(str(tmp_path / 'dummy.jpg'), 'R', mock_config)
+        result = extract_measurements(tmp_path / 'dummy.jpg', 'R', mock_config)
         expected_keys = ['ファイル名', '検査眼', '検査日', 'CCT', 'WTW', 'ACW', 'CLR', 'ATA', 'ACD']
         for key in expected_keys:
             assert key in result
 
     def test_eye_side_right_stored_correctly(self, mock_config, tmp_path):
         """右眼(R)の検査眼が正しく格納されることを確認"""
-        result = extract_measurements(str(tmp_path / 'dummy.jpg'), 'R', mock_config)
+        result = extract_measurements(tmp_path / 'dummy.jpg', 'R', mock_config)
         assert result['検査眼'] == 'R'
 
     def test_eye_side_left_stored_correctly(self, mock_config, tmp_path):
         """左眼(L)の検査眼が正しく格納されることを確認"""
-        result = extract_measurements(str(tmp_path / 'dummy.jpg'), 'L', mock_config)
+        result = extract_measurements(tmp_path / 'dummy.jpg', 'L', mock_config)
         assert result['検査眼'] == 'L'
 
     def test_filename_stored_correctly(self, mock_config, tmp_path):
         """ファイル名が正しく格納されることを確認"""
         dummy = tmp_path / 'dummy.jpg'
-        result = extract_measurements(str(dummy), 'R', mock_config)
+        result = extract_measurements(dummy, 'R', mock_config)
         assert result['ファイル名'] == 'dummy.jpg'
 
     def test_image_read_failure_returns_error_key(self, mock_config, tmp_path):
@@ -119,7 +121,7 @@ class TestExtractMeasurements:
         dummy.touch()
 
         with patch('cv2.imread', return_value=None):
-            result = extract_measurements(str(dummy), 'R', mock_config)
+            result = extract_measurements(dummy, 'R', mock_config)
         assert 'エラー' in result
 
     def test_missing_config_section_skips_measurement(self, mock_config, tmp_path):
@@ -133,7 +135,7 @@ class TestExtractMeasurements:
 
         with patch('cv2.imread', return_value=mock_image), \
              patch('cv2.imwrite'):
-            result = extract_measurements(str(dummy), 'R', mock_config)
+            result = extract_measurements(dummy, 'R', mock_config)
 
         assert result['CCT'] is None
 
@@ -156,7 +158,7 @@ class TestExtractMeasurements:
 
         with patch('cv2.imread', return_value=mock_image), \
              patch('cv2.imwrite'):
-            result = extract_measurements(str(dummy), 'R', mock_config)
+            result = extract_measurements(dummy, 'R', mock_config)
 
         assert result['CCT'] is None
 
@@ -180,7 +182,7 @@ class TestExtractMeasurements:
         with patch('cv2.imread', return_value=mock_image), \
              patch('cv2.imwrite'), \
              patch('pytesseract.image_to_string', return_value='abc.def'):
-            result = extract_measurements(str(dummy), 'R', mock_config)
+            result = extract_measurements(dummy, 'R', mock_config)
 
         assert result['CCT'] is None
 
@@ -205,7 +207,7 @@ class TestExtractMeasurements:
         with patch('cv2.imread', return_value=mock_image), \
              patch('cv2.imwrite'), \
              patch('pytesseract.image_to_string', return_value='500.0'):
-            result = extract_measurements(str(dummy), 'R', mock_config)
+            result = extract_measurements(dummy, 'R', mock_config)
 
         assert [result[key] for key in ('CCT', 'WTW', 'ACW', 'CLR', 'ATA', 'ACD')] == [500.0] * 6
 
@@ -216,12 +218,12 @@ class TestProcessDirectory:
 
     def test_nonexistent_directory_returns_empty(self, mock_config):
         """存在しないディレクトリを渡すと空リストを返すことを確認"""
-        result = process_directory('/nonexistent/dir', 'R', mock_config)
+        result = process_directory(Path('/nonexistent/dir'), 'R', mock_config)
         assert result == []
 
     def test_empty_directory_returns_empty(self, mock_config, tmp_path):
         """空のディレクトリを渡すと空リストを返すことを確認"""
-        result = process_directory(str(tmp_path), 'R', mock_config)
+        result = process_directory(tmp_path, 'R', mock_config)
         assert result == []
 
 

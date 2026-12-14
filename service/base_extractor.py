@@ -9,7 +9,7 @@ import pandas as pd
 import pytesseract
 
 from utils.config_manager import ConfigManager
-from utils.constants import JPEG_EXTENSIONS
+from utils.image_files import list_jpeg_files
 
 # Realの測定値は文字列、ICLSIZEの測定値は数値で格納する
 Measurements = dict[str, str | float | None]
@@ -67,31 +67,29 @@ def preprocess_image(roi: np.ndarray) -> np.ndarray:
 
 
 def process_directory(
-    directory_path: str,
+    directory: Path,
     eye_side: str,
     config: ConfigManager,
-    extract_fn: Callable[[str, str, ConfigManager], Measurements],
+    extract_fn: Callable[[Path, str, ConfigManager], Measurements],
     measure_keys: list[str],
     progress_callback: Callable[[str], None] | None = None,
 ) -> list[Measurements]:
     measurements_list: list[Measurements] = []
-    directory = Path(directory_path)
 
     if not directory.exists():
-        logging.error(f"ディレクトリが存在しません: {directory_path}")
+        logging.error(f"ディレクトリが存在しません: {directory}")
         return measurements_list
 
-    for file_path in directory.glob('*.*'):
-        if file_path.suffix.lower() in JPEG_EXTENSIONS:
-            try:
-                measurements = extract_fn(str(file_path), eye_side, config)
-                # 全測定値が空の場合のみ警告
-                if not any(measurements.get(k) for k in measure_keys):
-                    logging.warning(f"測定値が取得できませんでした: {file_path.name}")
-                measurements_list.append(measurements)
-                if progress_callback:
-                    progress_callback(file_path.name)
-            except Exception as e:
-                logging.error(f'エラー ({eye_side} - {file_path.name}): {str(e)}', exc_info=True)
+    for file_path in list_jpeg_files(directory):
+        try:
+            measurements = extract_fn(file_path, eye_side, config)
+            # 全測定値が空の場合のみ警告
+            if not any(measurements.get(k) for k in measure_keys):
+                logging.warning(f"測定値が取得できませんでした: {file_path.name}")
+            measurements_list.append(measurements)
+            if progress_callback:
+                progress_callback(file_path.name)
+        except Exception as e:
+            logging.error(f'エラー ({eye_side} - {file_path.name}): {str(e)}', exc_info=True)
 
     return measurements_list

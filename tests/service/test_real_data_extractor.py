@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -61,24 +63,24 @@ class TestExtractMeasurements:
 
     def test_file_not_found_returns_error_key(self, mock_config):
         """存在しないファイルパスを渡すとエラーキーが含まれることを確認"""
-        result = extract_measurements('/nonexistent/image.jpg', 'R', mock_config)
+        result = extract_measurements(Path('/nonexistent/image.jpg'), 'R', mock_config)
         assert 'エラー' in result
 
     def test_returns_all_required_keys(self, mock_config, tmp_path):
         """戻り値の辞書に必要なキーが含まれることを確認"""
-        result = extract_measurements(str(tmp_path / 'dummy.jpg'), 'R', mock_config)
+        result = extract_measurements(tmp_path / 'dummy.jpg', 'R', mock_config)
         expected_keys = ['ファイル名', '検査眼', '検査日', 'Ks', 'Kf', 'CYL', 'Axis', 'AvgK', 'AA', 'ACCP']
         for key in expected_keys:
             assert key in result
 
     def test_eye_side_stored_correctly(self, mock_config, tmp_path):
         """検査眼が正しく格納されることを確認"""
-        result = extract_measurements(str(tmp_path / 'dummy.jpg'), 'L', mock_config)
+        result = extract_measurements(tmp_path / 'dummy.jpg', 'L', mock_config)
         assert result['検査眼'] == 'L'
 
     def test_filename_stored_correctly(self, mock_config, tmp_path):
         """ファイル名が正しく格納されることを確認"""
-        result = extract_measurements(str(tmp_path / 'test_img.jpg'), 'R', mock_config)
+        result = extract_measurements(tmp_path / 'test_img.jpg', 'R', mock_config)
         assert result['ファイル名'] == 'test_img.jpg'
 
     def test_image_read_failure_returns_error_key(self, mock_config, tmp_path):
@@ -88,7 +90,7 @@ class TestExtractMeasurements:
         mock_config.config.get.return_value = str(tmp_path)
 
         with patch('cv2.imread', return_value=None):
-            result = extract_measurements(str(dummy), 'R', mock_config)
+            result = extract_measurements(dummy, 'R', mock_config)
         assert 'エラー' in result
 
     def test_cyl_nonzero_gets_negated(self, mock_config, tmp_path):
@@ -112,7 +114,7 @@ class TestExtractMeasurements:
             mock_roi.return_value = (fake_roi, fake_roi)
             mock_pre.return_value = np.ones((100, 100), dtype=np.uint8)
 
-            result = extract_measurements(str(dummy), 'R', mock_config)
+            result = extract_measurements(dummy, 'R', mock_config)
 
         assert result['CYL'] == '-1.5'
 
@@ -138,7 +140,7 @@ class TestExtractMeasurements:
             mock_roi.return_value = (fake_roi, fake_roi)
             mock_pre.return_value = np.ones((100, 100), dtype=np.uint8)
 
-            result = extract_measurements(str(dummy), 'R', mock_config)
+            result = extract_measurements(dummy, 'R', mock_config)
 
         assert result['検査眼'] == 'R'
 
@@ -168,7 +170,7 @@ class TestExtractMeasurements:
             mock_roi.return_value = (fake_roi, fake_roi)
             mock_pre.return_value = np.ones((100, 100), dtype=np.uint8)
 
-            result = extract_measurements(str(dummy), 'R', mock_config)
+            result = extract_measurements(dummy, 'R', mock_config)
 
         assert result['CYL'] == '0.0'
         assert result['Axis'] is None
@@ -187,7 +189,7 @@ class TestExtractMeasurements:
              patch('cv2.imwrite'), \
              patch('service.Real_data_extractor.extract_measurement_region', return_value=(fake_roi, fake_roi)), \
              patch('pytesseract.image_to_string', return_value=ocr_text):
-            extract_measurements(str(dummy), 'R', mock_config)
+            extract_measurements(dummy, 'R', mock_config)
 
         assert ('測定値の行数が想定と異なります: dummy.jpg' in caplog.text) == expects_warning
 
@@ -339,16 +341,16 @@ class TestProcessDirectory:
 
     def test_nonexistent_directory_returns_empty(self, mock_config):
         """存在しないディレクトリを渡すと空リストを返すことを確認"""
-        result = process_directory('/nonexistent/dir', 'R', mock_config)
+        result = process_directory(Path('/nonexistent/dir'), 'R', mock_config)
         assert result == []
 
     def test_empty_directory_returns_empty(self, mock_config, tmp_path):
         """空のディレクトリを渡すと空リストを返すことを確認"""
-        result = process_directory(str(tmp_path), 'R', mock_config)
+        result = process_directory(tmp_path, 'R', mock_config)
         assert result == []
 
     def test_warns_when_no_value_is_read(self, mock_config, tmp_path, caplog):
         """測定値が1つも読めない画像で警告ログが出ることを確認"""
         (tmp_path / 'blank.jpg').touch()
-        process_directory(str(tmp_path), 'R', mock_config)
+        process_directory(tmp_path, 'R', mock_config)
         assert '測定値が取得できませんでした: blank.jpg' in caplog.text

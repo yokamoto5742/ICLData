@@ -4,27 +4,7 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import pytest
 
-from service.extraction_service import ExtractionService, _count_jpeg_files
-
-
-class TestCountJpegFiles:
-    """_count_jpeg_files のテスト"""
-
-    def test_nonexistent_directory_returns_zero(self, tmp_path):
-        """存在しないディレクトリを渡すと0を返すことを確認"""
-        result = _count_jpeg_files(str(tmp_path / 'nonexistent'))
-        assert result == 0
-
-    def test_counts_only_jpeg_files(self, tmp_path):
-        """JPEGファイルのみカウントされることを確認"""
-        (tmp_path / 'a.jpg').touch()
-        (tmp_path / 'b.jpeg').touch()
-        (tmp_path / 'c.png').touch()
-        assert _count_jpeg_files(str(tmp_path)) == 2
-
-    def test_empty_directory_returns_zero(self, tmp_path):
-        """空ディレクトリを渡すと0を返すことを確認"""
-        assert _count_jpeg_files(str(tmp_path)) == 0
+from service.extraction_service import ExtractionService
 
 
 class TestExtractionServiceRun:

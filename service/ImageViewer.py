@@ -1,5 +1,4 @@
-import glob
-import os
+from pathlib import Path
 
 from PyQt6.QtCore import Qt, QSize
 from PyQt6.QtGui import QPixmap, QImage, QImageReader, QShortcut
@@ -8,6 +7,7 @@ from PyQt6.QtWidgets import (QMainWindow, QLabel, QScrollArea,
                              QHBoxLayout, QWidget)
 
 from utils.config_manager import ConfigManager
+from utils.image_files import list_jpeg_files
 
 
 class ImageViewer(QMainWindow):
@@ -53,7 +53,7 @@ class ImageViewer(QMainWindow):
         layout.addLayout(button_layout)
 
         # 画像リストと現在のインデックス
-        self.image_files = []
+        self.image_files: list[Path] = []
         self.current_index = 0
         self.current_pixmap = None
 
@@ -64,10 +64,8 @@ class ImageViewer(QMainWindow):
         self.shortcut_right = QShortcut(Qt.Key.Key_Right, self)
         self.shortcut_right.activated.connect(self.show_next_image)
 
-    def load_images(self, path):
-        patterns = ['*.jpg', '*.jpeg']
-        for pattern in patterns:
-            self.image_files.extend(glob.glob(os.path.join(path, pattern)))
+    def load_images(self, directory: Path) -> None:
+        self.image_files.extend(list_jpeg_files(directory))
 
         if self.image_files:
             self.show_image(0)
@@ -77,7 +75,7 @@ class ImageViewer(QMainWindow):
     def show_image(self, index):
         if 0 <= index < len(self.image_files):
             try:
-                reader = QImageReader(self.image_files[index])
+                reader = QImageReader(str(self.image_files[index]))
                 reader.setAutoTransform(True)
                 # 画質設定を最高にする
                 reader.setQuality(100)
@@ -92,7 +90,7 @@ class ImageViewer(QMainWindow):
                 self.update_image_display()
                 self.current_index = index
 
-                self.setWindowTitle(f"画像ビューアー - {os.path.basename(self.image_files[index])} "
+                self.setWindowTitle(f"画像ビューアー - {self.image_files[index].name} "
                                     f"({index + 1}/{len(self.image_files)})")
 
             except Exception as e:

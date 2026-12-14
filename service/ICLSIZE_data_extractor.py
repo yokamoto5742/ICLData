@@ -48,21 +48,20 @@ def parse_measurement_value(clean_text: str) -> float | None:
 
 
 def extract_measurements(
-        image_path: str,
+        image_path: Path,
         eye_side: str,
         config: ConfigManager
 ) -> Measurements:
-    image_path_obj = Path(image_path)
     measurements: Measurements = {
-        'ファイル名': image_path_obj.name,
+        'ファイル名': image_path.name,
         '検査眼': eye_side,
         '検査日': None,
     }
     measurements.update(dict.fromkeys(MEASURE_KEYS))
 
     try:
-        measurements['検査日'] = get_examination_date(image_path_obj)
-        image = load_image(image_path_obj)
+        measurements['検査日'] = get_examination_date(image_path)
+        image = load_image(image_path)
 
         debug_dir = config.get_path('processed_path')
         debug_dir.mkdir(exist_ok=True)
@@ -78,11 +77,11 @@ def extract_measurements(
             x1, y1, x2, y2 = (float(config.config.get(section, key)) for key in ('x1', 'y1', 'x2', 'y2'))
             roi = crop_roi(image, x1, y1, x2, y2)
             if roi.size == 0:
-                logging.warning(f"ROIが空です: {label} in {image_path_obj.name}")
+                logging.warning(f"ROIが空です: {label} in {image_path.name}")
                 continue
 
             processed_roi = preprocess_image(roi)
-            cv2.imwrite(str(debug_dir / f'processed_{image_path_obj.stem}_{label}.jpg'), processed_roi)
+            cv2.imwrite(str(debug_dir / f'processed_{image_path.stem}_{label}.jpg'), processed_roi)
 
             text = pytesseract.image_to_string(processed_roi, config=custom_config)
             clean = normalize_ocr_text(text)
@@ -98,13 +97,13 @@ def extract_measurements(
 
 
 def process_directory(
-    directory_path: str,
+    directory: Path,
     eye_side: str,
     config: ConfigManager,
     progress_callback: Callable[[str], None] | None = None,
 ) -> list[Measurements]:
     return base_extractor.process_directory(
-        directory_path, eye_side, config, extract_measurements, MEASURE_KEYS, progress_callback
+        directory, eye_side, config, extract_measurements, MEASURE_KEYS, progress_callback
     )
 
 

@@ -3,7 +3,7 @@ from typing import cast
 from unittest.mock import MagicMock, patch
 
 import pytest
-from PyQt6.QtWidgets import QApplication, QGroupBox, QPushButton
+from PyQt6.QtWidgets import QApplication, QGroupBox, QMessageBox, QPushButton
 
 from app.main_window import MainWindow
 from utils.config_manager import ConfigManager
@@ -138,7 +138,7 @@ class TestDeleteImages:
     def test_yes_reply_triggers_backup(self, tmp_path):
         """確認ダイアログでYesを選択するとバックアップが実行されることを確認"""
         window = make_main_window(tmp_path)
-        cast(MagicMock, window.backup_manager.perform_backup).return_value = (3, str(tmp_path / 'backup'))
+        cast(MagicMock, window.backup_manager.perform_backup).return_value = (3, [])
 
         with patch('PyQt6.QtWidgets.QMessageBox.question',
                    return_value=MagicMock()) as mock_question, \
@@ -160,6 +160,43 @@ class TestDeleteImages:
             window.delete_images()
 
         cast(MagicMock, window.backup_manager.perform_backup).assert_not_called()
+
+
+class TestBackupErrors:
+    """バックアップと復元の失敗を画面に表示するテスト"""
+
+    @pytest.mark.parametrize(('action', 'method'), [
+        ('delete_images', 'perform_backup'),
+        ('restore_backup', 'restore_from_backup'),
+        ('close_application', 'perform_backup'),
+    ])
+    def test_shows_failed_files_once(self, tmp_path, action, method):
+        """失敗したファイルの一覧が1つの警告にまとめて表示されることを確認"""
+        window = make_main_window(tmp_path)
+        getattr(window.backup_manager, method).return_value = (0, ['1.jpg: denied', '2.jpg: denied'])
+
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes), \
+             patch.object(QMessageBox, 'information') as mock_info, \
+             patch.object(QMessageBox, 'warning') as mock_warn, \
+             patch.object(MainWindow, 'close'):
+            getattr(window, action)()
+
+        mock_warn.assert_called_once()
+        assert '1.jpg: denied\n2.jpg: denied' in mock_warn.call_args.args[2]
+        mock_info.assert_not_called()
+
+    def test_close_is_cancelled_when_backup_fails(self, tmp_path):
+        """バックアップ自体に失敗した場合は、エラーを表示して終了しないことを確認"""
+        window = make_main_window(tmp_path)
+        cast(MagicMock, window.backup_manager.perform_backup).side_effect = PermissionError('in use')
+
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes), \
+             patch.object(QMessageBox, 'critical') as mock_crit, \
+             patch.object(MainWindow, 'close') as mock_close:
+            window.close_application()
+
+        mock_crit.assert_called_once()
+        mock_close.assert_not_called()
 
 
 class TestButtons:
