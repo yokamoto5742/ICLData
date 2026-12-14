@@ -1,5 +1,5 @@
 ---
-name: readme-creator
+name: pyreadme-creator
 description: "Use this agent to create or rewrite README.md at the repository root so that it accurately reflects the current code, or when the user asks to update the README."
 model: sonnet
 color: green
