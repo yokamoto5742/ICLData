@@ -1,6 +1,6 @@
 [project]
 name = "ICLData"
-version = "1.0.10"
+version = "1.0.11"
 requires-python = ">=3.13"
 
 dependencies = [
@@ -19,7 +19,6 @@ dev = [
     "pyinstaller>=6.14.2",
     "pyright>=1.1.407",
     "pytest>=8.4.1",
-    "pytest-cov>=6.2.1",
     "pytest-mock>=3.14.1",
 ]
 

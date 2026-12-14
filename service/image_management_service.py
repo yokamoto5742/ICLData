@@ -23,7 +23,7 @@ def _move_files(moves: list[tuple[Path, Path]]) -> int:
 
 
 class ImageManagementService:
-    def __init__(self, config: ConfigManager):
+    def __init__(self, config: ConfigManager) -> None:
         self.config = config
 
     def move_from_desktop(self, folder_type: str) -> int:

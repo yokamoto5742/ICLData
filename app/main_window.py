@@ -32,7 +32,7 @@ from utils.constants import FOLDER_CONFIG_KEYS
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, config: ConfigManager):
+    def __init__(self, config: ConfigManager) -> None:
         super().__init__()
         self.config_manager = config
         self.backup_manager = BackupManager(config)
@@ -40,7 +40,7 @@ class MainWindow(QMainWindow):
         self.init_ui()
         self.connect_signals()
 
-    def init_ui(self):
+    def init_ui(self) -> None:
         self.setWindowTitle(f"ICLData v{__version__}")
         self.setFixedSize(500, 700)
 
@@ -133,7 +133,7 @@ class MainWindow(QMainWindow):
         section.setLayout(layout)
         return section
 
-    def connect_signals(self):
+    def connect_signals(self) -> None:
         self.return_desktop_btn.clicked.connect(self.return_to_desktop)
         self.open_folder_btn.clicked.connect(self.open_image_folder)
         self.extract_data_btn.clicked.connect(self.extract_data)
@@ -142,7 +142,7 @@ class MainWindow(QMainWindow):
         self.restore_backup_btn.clicked.connect(self.restore_backup)
         self.close_btn.clicked.connect(self.close_application)
 
-    def import_images(self, folder_type: str):
+    def import_images(self, folder_type: str) -> None:
         try:
             moved_files = self.image_service.move_from_desktop(folder_type)
             QMessageBox.information(self, "完了", f"{moved_files}個の画像ファイルを{folder_type}フォルダに移動しました")
@@ -151,7 +151,7 @@ class MainWindow(QMainWindow):
         except OSError as e:
             QMessageBox.critical(self, "エラー", f"画像ファイルの移動中にエラーが発生しました: {str(e)}")
 
-    def return_to_desktop(self):
+    def return_to_desktop(self) -> None:
         try:
             folder, ok = QInputDialog.getItem(
                 self, "フォルダ選択",
@@ -166,7 +166,7 @@ class MainWindow(QMainWindow):
         except OSError as e:
             QMessageBox.critical(self, "エラー", f"画像ファイルの移動中にエラーが発生しました: {str(e)}")
 
-    def open_image_folder(self):
+    def open_image_folder(self) -> None:
         try:
             image_path = self.config_manager.get_path('ICLimage_path')
             self.image_service.open_folder(image_path)
@@ -175,7 +175,7 @@ class MainWindow(QMainWindow):
         except OSError as e:
             QMessageBox.critical(self, "エラー", f"フォルダ操作中にエラーが発生しました: {str(e)}")
 
-    def extract_data(self):
+    def extract_data(self) -> None:
         try:
             self._run_extraction_with_progress()
         except Exception as e:
@@ -205,7 +205,7 @@ class MainWindow(QMainWindow):
             progress.close()
             progress.deleteLater()
 
-    def generate_order_form(self):
+    def generate_order_form(self) -> None:
         try:
             csv_data_importer.import_data(self.config_manager)
             QMessageBox.information(self, "完了", "計算用ファイルを作成しました")
@@ -213,7 +213,7 @@ class MainWindow(QMainWindow):
             logging.exception("計算用ファイル作成中にエラーが発生しました")
             QMessageBox.critical(self, "エラー", f"計算用ファイル作成中にエラーが発生しました: {str(e)}")
 
-    def view_images(self, folder_type: str):
+    def view_images(self, folder_type: str) -> None:
         try:
             image_path = self.config_manager.get_path(f'{folder_type}_path')
             if not image_path.exists():
@@ -231,7 +231,7 @@ class MainWindow(QMainWindow):
         if failed_files:
             QMessageBox.warning(self, "警告", "次のファイルを処理できませんでした:\n" + "\n".join(failed_files))
 
-    def delete_images(self):
+    def delete_images(self) -> None:
         try:
             reply = QMessageBox.question(
                 self,
@@ -255,7 +255,7 @@ class MainWindow(QMainWindow):
         except OSError as e:
             QMessageBox.critical(self, "エラー", f"画像ファイル削除中にエラーが発生しました: {str(e)}")
 
-    def restore_backup(self):
+    def restore_backup(self) -> None:
         try:
             reply = QMessageBox.question(
                 self,
@@ -281,7 +281,7 @@ class MainWindow(QMainWindow):
         except OSError as e:
             QMessageBox.critical(self, "エラー", f"バックアップの復元中にエラーが発生しました: {str(e)}")
 
-    def close_application(self):
+    def close_application(self) -> bool:
         try:
             reply = QMessageBox.question(
                 self,

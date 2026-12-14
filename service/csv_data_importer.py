@@ -4,16 +4,19 @@ from pathlib import Path
 
 import pandas as pd
 from openpyxl import load_workbook
+from openpyxl.worksheet.worksheet import Worksheet
 
 from utils.config_manager import ConfigManager
 
 
-def write_data_to_worksheet(df,
-                            worksheet,
-                            eye_type,
-                            start_row,
-                            num_rows,
-                            num_cols):
+def write_data_to_worksheet(
+    df: pd.DataFrame,
+    worksheet: Worksheet,
+    eye_type: str,
+    start_row: int,
+    num_rows: int,
+    num_cols: int,
+) -> None:
     """検査眼のデータをワークシートに書き込む"""
     filtered_df = df[df['検査眼'] == eye_type]
     # enumerateの第2引数でExcelの開始行を指定
@@ -50,16 +53,14 @@ def import_data(config: ConfigManager) -> None:
     if iclsize_file.exists():
         iclsize_df = pd.read_csv(iclsize_file, header=0, parse_dates=['検査日'])
         _validate_row_count(iclsize_df, 'ICLSIZE', max_rows=9)
-        # ICLSIZEデータ: 右眼は2行目、左眼は11行目から
-        write_data_to_worksheet(iclsize_df, worksheet, 'R', 2, 9, 9)
-        write_data_to_worksheet(iclsize_df, worksheet, 'L', 11, 9, 9)
+        write_data_to_worksheet(iclsize_df, worksheet, 'R', start_row=2, num_rows=9, num_cols=9)
+        write_data_to_worksheet(iclsize_df, worksheet, 'L', start_row=11, num_rows=9, num_cols=9)
 
     if real_file.exists():
         real_df = pd.read_csv(real_file, header=0, parse_dates=['検査日'])
         _validate_row_count(real_df, 'Real', max_rows=4)
-        # Realデータ: 右眼は22行目、左眼は26行目から
-        write_data_to_worksheet(real_df, worksheet, 'R', 22, 4, 11)
-        write_data_to_worksheet(real_df, worksheet, 'L', 26, 4, 11)
+        write_data_to_worksheet(real_df, worksheet, 'R', start_row=22, num_rows=4, num_cols=11)
+        write_data_to_worksheet(real_df, worksheet, 'L', start_row=26, num_rows=4, num_cols=11)
 
     # 保存後にExcelで開いたとき基本情報シートを最前面に表示
     workbook.active = workbook['基本情報']

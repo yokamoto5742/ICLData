@@ -4,6 +4,17 @@
 
 このファイルのフォーマットは [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に基づいており、バージョニングは [Semantic Versioning](https://semver.org/lang/ja/) に従います。
 
+## [1.0.11] - 2026-12-14
+
+### 変更
+
+- 各モジュール: 不足していた型ヒントを補った。動作は変わらない
+- 開発用の依存関係から pytest-cov を削除した
+
+### 修正
+
+- **build.py**: PyInstaller が失敗したときに成功メッセージを出さず、エラーで止まるようにした
+
 ## [1.0.10] - 2026-12-14
 
 ### 変更

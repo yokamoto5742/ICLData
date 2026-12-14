@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from PyQt6.QtCore import Qt, QSize
-from PyQt6.QtGui import QPixmap, QImage, QImageReader, QShortcut
+from PyQt6.QtGui import QImage, QImageReader, QPixmap, QResizeEvent, QShortcut
 from PyQt6.QtWidgets import (QMainWindow, QLabel, QScrollArea,
                              QMessageBox, QPushButton, QVBoxLayout,
                              QHBoxLayout, QWidget)
@@ -55,7 +55,7 @@ class ImageViewer(QMainWindow):
         # 画像リストと現在のインデックス
         self.image_files: list[Path] = []
         self.current_index = 0
-        self.current_pixmap = None
+        self.current_pixmap: QPixmap | None = None
 
         # キーボードショートカットの設定
         self.shortcut_left = QShortcut(Qt.Key.Key_Left, self)
@@ -72,7 +72,7 @@ class ImageViewer(QMainWindow):
         else:
             QMessageBox.warning(self, "警告", "画像が見つかりません")
 
-    def show_image(self, index):
+    def show_image(self, index: int) -> None:
         if 0 <= index < len(self.image_files):
             try:
                 reader = QImageReader(str(self.image_files[index]))
@@ -96,7 +96,7 @@ class ImageViewer(QMainWindow):
             except Exception as e:
                 QMessageBox.warning(self, "エラー", str(e))
 
-    def update_image_display(self):
+    def update_image_display(self) -> None:
         if self.current_pixmap and not self.current_pixmap.isNull():
             window_size = self.scroll_area.size()
             # デバイスのピクセル比を取得
@@ -122,15 +122,15 @@ class ImageViewer(QMainWindow):
             scaled_pixmap.setDevicePixelRatio(device_pixel_ratio)
             self.image_label.setPixmap(scaled_pixmap)
 
-    def show_next_image(self):
+    def show_next_image(self) -> None:
         if self.current_index < len(self.image_files) - 1:
             self.show_image(self.current_index + 1)
 
-    def show_previous_image(self):
+    def show_previous_image(self) -> None:
         if self.current_index > 0:
             self.show_image(self.current_index - 1)
 
-    def resizeEvent(self, a0):  # type: ignore[override]
+    def resizeEvent(self, a0: QResizeEvent | None) -> None:
         """ウィンドウリサイズ時の処理"""
         super().resizeEvent(a0)
         self.update_image_display()

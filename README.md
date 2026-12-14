@@ -70,7 +70,7 @@ uv run python build.py
 ```
 
 - `utils/config.ini` は実行ファイルに同梱されます。設定を変えたら再ビルドしてください。
-- PyInstaller が失敗しても成功メッセージが表示されるため、出力を確認してください。
+- PyInstaller が失敗した場合は、エラーを表示して止まります。
 
 ## 使い方
 

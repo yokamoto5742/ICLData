@@ -8,7 +8,7 @@ from utils.config_manager import ConfigManager
 from utils.log_rotation import setup_logging
 
 
-def main():
+def main() -> None:
     app = QApplication(sys.argv)
     config = ConfigManager()
     setup_logging(config.config)

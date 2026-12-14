@@ -10,7 +10,7 @@ from utils.image_files import list_jpeg_files
 
 
 class ExtractionService:
-    def __init__(self, config: ConfigManager):
+    def __init__(self, config: ConfigManager) -> None:
         self.config = config
 
     def run(self, progress_callback: Callable[[int, str], None]) -> None:

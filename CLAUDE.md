@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## コマンド
 
 - 起動: `uv run python main.py`
-- ビルド: `uv run python build.py`。PyInstaller が失敗しても成功メッセージが出るので、出力を確認する。
+- ビルド: `uv run python build.py`。PyInstaller が失敗すると例外で止まる。
 
 ## 依存関係とバージョン
 
