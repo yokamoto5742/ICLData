@@ -17,7 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 依存関係とバージョン
 
-- 依存関係は `pyproject.toml` と `uv.lock` が正。`requirements.txt` は使っていないので参照も更新もしない。
+- 依存関係は `pyproject.toml` と `uv.lock` 。
 - バージョンを上げるときは次の4か所をそろえる。同期スクリプトはない。
   - `app/__init__.py` の `__version__`（ウィンドウタイトルに表示される）
   - `pyproject.toml`
