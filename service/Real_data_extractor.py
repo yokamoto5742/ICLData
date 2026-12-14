@@ -14,8 +14,6 @@ from service.base_extractor import (
 )
 from utils.config_manager import ConfigManager
 
-logging.basicConfig(level=logging.INFO)
-
 UNITS = {
     'Ks': 'D',
     'Kf': 'D',
@@ -168,7 +166,6 @@ def process_directory(
         eye_side,
         config,
         extract_measurements,
-        UNITS,
         MEASURE_KEYS,
         progress_callback
     )
@@ -213,11 +210,6 @@ def create_separated_dataframe(
 
     combined_df_result = pd.concat(final_dfs, ignore_index=True)
     combined_df: pd.DataFrame = combined_df_result if isinstance(combined_df_result, pd.DataFrame) else pd.DataFrame()
-
-    # 計算用の一時列を除去する
-    for temp_col in ('AvgK_diff', 'CYL_diff'):
-        if temp_col in combined_df.columns:
-            combined_df = combined_df.drop(columns=[temp_col])
 
     # 種別列を末尾へ移動する
     cols = combined_df.columns.tolist()

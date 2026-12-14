@@ -17,7 +17,6 @@ class TestImageViewerNavigation:
              patch('PyQt6.QtGui.QShortcut'):
 
             mock_cfg.return_value = {
-                'image_path': '/mock/path',
                 'window_width': 1200,
                 'window_height': 1000,
                 'window_x': 0,

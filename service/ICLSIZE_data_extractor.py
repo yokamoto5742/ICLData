@@ -13,8 +13,6 @@ from service.base_extractor import (
 )
 from utils.config_manager import ConfigManager
 
-logging.basicConfig(level=logging.INFO)
-
 UNITS = {
     'CCT': 'μm',
     'WTW': 'mm',
@@ -122,7 +120,7 @@ def process_directory(
     progress_callback: Optional[Callable[[str], None]] = None,
 ) -> List[Dict[str, Optional[str]]]:
     return base_extractor.process_directory(
-        directory_path, eye_side, config, extract_measurements, UNITS, MEASURE_KEYS, progress_callback
+        directory_path, eye_side, config, extract_measurements, MEASURE_KEYS, progress_callback
     )
 
 

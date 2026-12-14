@@ -40,8 +40,8 @@ uv sync
 | `output_path` | CSV の出力先。注文書 `IPCL検査データ注文書.xlsm` もここに置きます |
 
 - 保存先フォルダ (`Right_Real_path` など) は事前に作成してください。
-- バックアップは `output_path` の下の `backup` フォルダに作成されます。`backup_path` は使われません。
-- ログは `[LOGGING]` の `log_directory` (既定は `logs`) に、`log_retention_days` 日分保存されます。
+- バックアップは `output_path` の下の `backup` フォルダに作成されます。
+- ログは `[LOGGING]` の `log_directory` (既定は `logs`) に、`log_retention_days` 日分保存されます。過去のログは `ICLData.log.2026-12-14` のように日付が付きます。
 
 ### 4. 初回起動
 

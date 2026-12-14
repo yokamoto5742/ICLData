@@ -5,7 +5,7 @@ import pandas as pd
 import pytesseract
 
 from pathlib import Path
-from typing import Callable, Dict, List, Mapping, Optional
+from typing import Callable, Dict, List, Optional
 
 from utils.config_manager import ConfigManager
 from utils.constants import JPEG_EXTENSIONS
@@ -43,30 +43,12 @@ def preprocess_image(roi: np.ndarray) -> np.ndarray:
     return binary
 
 
-def print_measurements(measurements: Mapping[str, str | None], units: dict) -> None:
-    print("\n=== 測定結果 ===")
-    print(f"ファイル名: {measurements['ファイル名']}")
-    print(f"検査眼: {measurements['検査眼']}")
-    # キー名の最大長を求めて左揃えで桁を揃える
-    max_key_length = max(len(key) for key in measurements.keys() if key not in ['ファイル名', '検査眼'])
-
-    for key, value in measurements.items():
-        if key in ['ファイル名', '検査眼']:
-            continue
-        formatted_key = f"{key:<{max_key_length}}"
-        if value is not None:
-            print(f"{formatted_key} : {value:>8} {units.get(key, '')}")
-        else:
-            print(f"{formatted_key} : データなし")
-
-
 def process_directory(
     directory_path: str,
     eye_side: str,
     config: ConfigManager,
     extract_fn: Callable[[str, str, ConfigManager], Dict[str, Optional[str]]],
-    units: dict,
-    measure_keys: Optional[List[str]] = None,
+    measure_keys: List[str],
     progress_callback: Optional[Callable[[str], None]] = None,
 ) -> List[Dict[str, Optional[str]]]:
     measurements_list = []
@@ -79,13 +61,11 @@ def process_directory(
     for file_path in directory.glob('*.*'):
         if file_path.suffix.lower() in JPEG_EXTENSIONS:
             try:
-                print(f"\n処理中 ({eye_side}): {file_path.name}")
                 measurements = extract_fn(str(file_path), eye_side, config)
                 # 全測定値が空の場合のみ警告
-                if measure_keys and not any(measurements.get(k) for k in measure_keys):
+                if not any(measurements.get(k) for k in measure_keys):
                     logging.warning(f"測定値が取得できませんでした: {file_path.name}")
                 measurements_list.append(measurements)
-                print_measurements(measurements, units)
                 if progress_callback:
                     progress_callback(file_path.name)
             except Exception as e:

@@ -4,6 +4,20 @@
 
 このファイルのフォーマットは [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に基づいており、バージョニングは [Semantic Versioning](https://semver.org/lang/ja/) に従います。
 
+## [1.0.5] - 2026-12-14
+
+### 変更
+
+- **log_rotation**: ログ設定を簡素化した。保存日数を過ぎた古いログが、アプリの起動中にも自動で削除されるようになった。コンソールにログが二重に出力される問題もなくなった
+- **log_rotation**: 過去のログのファイル名が `ICLData.log.2026-12-14` の形式に変わった。旧形式のファイルは自動では削除されないため、一度だけ手動で削除する必要がある
+
+### 削除
+
+- **config_manager**: どこからも呼ばれていない設定の保存機能を削除した
+- **log_rotation**: どこからも呼ばれていないデバッグログ機能を削除した
+- **base_extractor**: 測定値のコンソール出力を削除した
+- **config.ini**: 使われていない `backup_path`、`debug_mode`、`project_name` を削除した。バックアップ先はこれまでどおり `output_path/backup` である
+
 ## [1.0.4] - 2026-12-14
 
 ### 変更

@@ -1,47 +1,5 @@
 import pytest
 
-from service.base_extractor import print_measurements
-from service.ICLSIZE_data_extractor import UNITS
-
-
-class TestPrintMeasurements:
-    """print_measurements 関数のテスト"""
-
-    def test_prints_without_error(self, capsys):
-        """正常なデータで例外なく出力できることを確認"""
-        measurements = {
-            'ファイル名': 'test.jpg',
-            '検査眼': 'R',
-            '検査日': '2026/01/01',
-            'CCT': 500.0,
-            'WTW': 11.5,
-            'ACW': 12.0,
-            'CLR': 600.0,
-            'ATA': 11.0,
-            'ACD': 3.0,
-        }
-        print_measurements(measurements, UNITS)
-        captured = capsys.readouterr()
-        assert 'test.jpg' in captured.out
-        assert '500.0' in captured.out
-
-    def test_prints_none_values_as_no_data(self, capsys):
-        """None 値の項目が「データなし」として出力されることを確認"""
-        measurements = {
-            'ファイル名': 'test.jpg',
-            '検査眼': 'R',
-            '検査日': None,
-            'CCT': None,
-            'WTW': None,
-            'ACW': None,
-            'CLR': None,
-            'ATA': None,
-            'ACD': None,
-        }
-        print_measurements(measurements, UNITS)
-        captured = capsys.readouterr()
-        assert 'データなし' in captured.out
-
 
 class TestTextNormalization:
     """Real_data_extractor のテキスト正規化ロジックのテスト"""

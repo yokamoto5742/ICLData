@@ -1,4 +1,3 @@
-import logging
 import subprocess
 from datetime import datetime
 from pathlib import Path
@@ -7,8 +6,6 @@ import pandas as pd
 from openpyxl import load_workbook
 
 from utils.config_manager import ConfigManager
-
-logging.basicConfig(level=logging.INFO)
 
 
 def write_data_to_worksheet(df,

@@ -14,7 +14,6 @@ def read_config():
     config_manager = ConfigManager()
     config_manager.load_config()
     return {
-        'image_path': config_manager.config['Paths']['Right_ICLSIZE_path'],
         'window_width': config_manager.config.getint('ImageViewer', 'window_width', fallback=1200),
         'window_height': config_manager.config.getint('ImageViewer', 'window_height', fallback=1000),
         'window_x': config_manager.config.getint('ImageViewer', 'window_x', fallback=0),

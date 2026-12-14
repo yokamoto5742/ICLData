@@ -38,7 +38,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - exe では同梱された `config.ini` を読む（`sys._MEIPASS`）。`utils/config.ini` の変更は再ビルドするまで exe に反映されない。
 - ROI 座標は画像の幅・高さに対する比率（0〜1）で、装置の画面レイアウトが固定であることを前提とする。
 - `[Real_Measurements]` は x1〜y2 が測定値、x3〜y4 が Axis の領域。ICLSIZE の項目を追加するときは `[ICLSIZE_<項目名>]` セクションも必要。
-- `[Paths]` の `backup_path` は使われていない。バックアップ先は `output_path/backup`。
+- バックアップ先は `output_path/backup` で固定。
 
 ## 変更しない仕様
 

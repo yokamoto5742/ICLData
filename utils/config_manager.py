@@ -33,51 +33,9 @@ class ConfigManager:
             except (UnicodeDecodeError, OSError) as e:
                 raise OSError(f"Failed to load config: {e}") from e
 
-    def save_config(self) -> None:
-        try:
-            with open(self.config_file, 'w', encoding='utf-8') as configfile:
-                self.config.write(configfile)
-        except (IOError, OSError) as e:
-            raise OSError(f"Failed to load config: {e}") from e
-
     def get_path(self, key: str) -> Path:
         return Path(self.config.get('Paths', key))
 
     def get_tesseract_path(self) -> str:
         return self.config.get('Paths', 'tesseract_path',
                              fallback=r'C:\Program Files\Tesseract-OCR\tesseract.exe')
-
-    def set_tesseract_path(self, path: str | Path) -> None:
-        path_obj: Path = Path(path)
-        if not path_obj.exists():
-            raise FileNotFoundError(f"Tesseract executable not found at: {path}")
-
-        self._ensure_section('Paths')
-        self.config['Paths']['tesseract_path'] = str(path_obj)
-        self.save_config()
-
-    def _ensure_section(self, section: str) -> None:
-        """設定セクションが存在することを確認し、必要に応じて作成する"""
-        if section not in self.config:
-            self.config[section] = {}
-
-
-def load_config() -> configparser.ConfigParser:
-    return ConfigManager().config
-
-
-def get_config_value(
-    config: configparser.ConfigParser,
-    section: str,
-    key: str,
-    fallback: object = None,
-) -> object:
-    try:
-        value = config.get(section, key)
-        if isinstance(fallback, bool):
-            return value.lower() in ('true', '1', 'yes')
-        if isinstance(fallback, int):
-            return int(value)
-        return value
-    except (configparser.NoSectionError, configparser.NoOptionError):
-        return fallback
