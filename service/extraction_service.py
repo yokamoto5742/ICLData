@@ -29,6 +29,12 @@ class ExtractionService:
         left_iclsize = self.config.config.get('Paths', 'Left_ICLSIZE_path')
         output_path = Path(self.config.config.get('Paths', 'output_path'))
 
+        real_output = output_path / 'Real_data.csv'
+        iclsize_output = output_path / 'ICLSIZE_data.csv'
+        # 途中で失敗しても前の患者のデータが残らないよう、処理を始める前に両方とも削除する
+        real_output.unlink(missing_ok=True)
+        iclsize_output.unlink(missing_ok=True)
+
         self._prepare_debug_dir()
 
         total = sum(_count_jpeg_files(d) for d in [right_real, left_real, right_iclsize, left_iclsize])
@@ -41,10 +47,6 @@ class ExtractionService:
             progress_callback(pct, filename)
 
         # Real データ処理
-        real_output = output_path / 'Real_data.csv'
-        if real_output.exists():
-            real_output.unlink()
-
         right_real_data = Real_data_extractor.process_directory(right_real, 'R', self.config, per_image)
         left_real_data = Real_data_extractor.process_directory(left_real, 'L', self.config, per_image)
 
@@ -54,10 +56,6 @@ class ExtractionService:
             df_real.to_csv(str(real_output), index=False, encoding='utf-8-sig')
 
         # ICLSIZE データ処理
-        iclsize_output = output_path / 'ICLSIZE_data.csv'
-        if iclsize_output.exists():
-            iclsize_output.unlink()
-
         right_iclsize_data = ICLSIZE_data_extractor.process_directory(right_iclsize, 'R', self.config, per_image)
         left_iclsize_data = ICLSIZE_data_extractor.process_directory(left_iclsize, 'L', self.config, per_image)
 

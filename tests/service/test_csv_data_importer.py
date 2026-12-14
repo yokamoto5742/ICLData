@@ -1,20 +1,14 @@
-import pandas as pd
-import pytest
+from collections.abc import Callable, Iterator
 from datetime import datetime
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pandas as pd
+import pytest
+from openpyxl import Workbook, load_workbook
+
 from service import csv_data_importer
-
-
-@pytest.fixture
-def mock_config_manager():
-    """ConfigManager のモック"""
-    with patch('service.csv_data_importer.ConfigManager') as mock_cls:
-        instance = MagicMock()
-        instance.config = {'Paths': {'output_path': '/mock/output'}}
-        instance.load_config = MagicMock()
-        mock_cls.return_value = instance
-        yield instance
+from utils.config_manager import ConfigManager
 
 
 @pytest.fixture
@@ -105,102 +99,98 @@ class TestWriteDataToWorksheet:
         assert mock_ws.cell.call_count == 4
 
 
+ICLSIZE_HEADER = 'ファイル名,検査眼,検査日,CCT (μm),WTW (mm),ACW (mm),CLR (μm),ATA (mm),ACD (mm)\n'
+REAL_HEADER = 'ファイル名,検査眼,検査日,Ks (D),Kf (D),CYL (D),Axis (°),AvgK (D),AA (％),ACCP (D),種別\n'
+
+
+def write_iclsize_csv(directory: Path, rows_per_eye: int = 1) -> None:
+    rows = [f'{eye}{i}.jpg,{eye},2026/01/01,500.0,11.5,12.0,600.0,11.0,3.0\n'
+            for eye in 'RL' for i in range(rows_per_eye)]
+    (directory / 'ICLSIZE_data.csv').write_text(ICLSIZE_HEADER + ''.join(rows), encoding='utf-8-sig')
+
+
+def write_real_csv(directory: Path, rows_per_eye: int = 1) -> None:
+    rows = [f'{eye}{i}.jpg,{eye},2026/01/01,43.5,42.0,-1.5,90,42.75,8.0,41.0,元データ\n'
+            for eye in 'RL' for i in range(rows_per_eye)]
+    (directory / 'Real_data.csv').write_text(REAL_HEADER + ''.join(rows), encoding='utf-8-sig')
+
+
 class TestImportData:
     """import_data のテスト"""
 
-    def test_returns_false_on_exception(self, mock_config_manager):
-        """例外発生時にFalseを返すことを確認"""
-        mock_config_manager.config = {'Paths': {'output_path': '/nonexistent'}}
-        result = csv_data_importer.import_data()
-        assert result is False
+    @pytest.fixture
+    def downloads(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+        """注文書テンプレートとダウンロードフォルダを一時フォルダに用意する"""
+        workbook = Workbook()
+        workbook.create_sheet('基本情報')
+        workbook.create_sheet('転記データ')
+        workbook.save(tmp_path / 'IPCL検査データ注文書.xlsm')
 
-    def test_returns_true_on_success(self, mock_config_manager, tmp_path):
-        """正常処理時にTrueを返すことを確認"""
-        mock_config_manager.config = {'Paths': {'output_path': str(tmp_path)}}
+        monkeypatch.setattr(Path, 'home', lambda: tmp_path / 'home')
+        downloads_path = tmp_path / 'home' / 'Downloads'
+        downloads_path.mkdir(parents=True)
+        return downloads_path
 
-        excel_file = tmp_path / 'IPCL検査データ注文書.xlsm'
-        excel_file.touch()
+    @pytest.fixture(autouse=True)
+    def mock_popen(self) -> Iterator[MagicMock]:
+        """Excelとエクスプローラーを起動させない"""
+        with patch('service.csv_data_importer.subprocess.Popen') as popen:
+            yield popen
 
-        mock_workbook = MagicMock()
-        mock_ws = MagicMock()
-        mock_workbook.__getitem__ = MagicMock(return_value=mock_ws)
-        mock_workbook.active = None
+    @pytest.fixture(autouse=True)
+    def use_config_ini(self, config_ini: ConfigManager) -> Iterator[None]:
+        with patch('service.csv_data_importer.ConfigManager', return_value=config_ini):
+            yield
 
-        with patch('service.csv_data_importer.load_workbook', return_value=mock_workbook), \
-             patch('subprocess.Popen'):
-            result = csv_data_importer.import_data()
+    def test_transfers_each_csv_to_fixed_position(self, tmp_path: Path, downloads: Path) -> None:
+        """CSVが列の順序のまま決まった行に転記されることを確認"""
+        write_iclsize_csv(tmp_path)
+        write_real_csv(tmp_path)
 
-        assert result is True
+        csv_data_importer.import_data()
 
-    def test_skips_iclsize_csv_when_missing(self, mock_config_manager, tmp_path):
-        """ICLSIZE CSVが存在しない場合でもエラーにならないことを確認"""
-        mock_config_manager.config = {'Paths': {'output_path': str(tmp_path)}}
+        saved_file = next(downloads.glob('*.xlsm'))
+        worksheet = load_workbook(saved_file)['転記データ']
+        examination_date = datetime(2026, 1, 1)
+        iclsize_values = [examination_date, 500, 11.5, 12, 600, 11, 3]
+        real_values = [examination_date, 43.5, 42, -1.5, 90, 42.75, 8, 41, '元データ']
+        assert [c.value for c in worksheet[2]][:9] == ['R0.jpg', 'R', *iclsize_values]
+        assert [c.value for c in worksheet[11]][:9] == ['L0.jpg', 'L', *iclsize_values]
+        assert [c.value for c in worksheet[22]][:11] == ['R0.jpg', 'R', *real_values]
+        assert [c.value for c in worksheet[26]][:11] == ['L0.jpg', 'L', *real_values]
 
-        excel_file = tmp_path / 'IPCL検査データ注文書.xlsm'
-        excel_file.touch()
+    @pytest.mark.parametrize('write_csv', [write_iclsize_csv, write_real_csv])
+    def test_one_missing_csv_is_allowed(
+            self, write_csv: Callable[[Path], None], tmp_path: Path, downloads: Path) -> None:
+        """片方のCSVだけでも注文書が作られることを確認"""
+        write_csv(tmp_path)
+        csv_data_importer.import_data()
+        assert len(list(downloads.iterdir())) == 1
 
-        mock_workbook = MagicMock()
-        mock_ws = MagicMock()
-        mock_workbook.__getitem__ = MagicMock(return_value=mock_ws)
+    def test_both_csv_missing_raises(self, downloads: Path, mock_popen: MagicMock) -> None:
+        """CSVが両方ない場合は空の注文書を作らずエラーになることを確認"""
+        with pytest.raises(ValueError, match='検査データがありません'):
+            csv_data_importer.import_data()
+        assert list(downloads.iterdir()) == []
+        mock_popen.assert_not_called()
 
-        with patch('service.csv_data_importer.load_workbook', return_value=mock_workbook), \
-             patch('subprocess.Popen'):
-            result = csv_data_importer.import_data()
+    @pytest.mark.parametrize(('write_csv', 'max_rows'), [(write_iclsize_csv, 9), (write_real_csv, 4)])
+    def test_row_count_over_limit_raises(
+            self, write_csv: Callable[[Path, int], None], max_rows: int, tmp_path: Path, downloads: Path) -> None:
+        """上限までは転記でき、上限を超えると切り捨てずエラーになることを確認"""
+        write_csv(tmp_path, max_rows)
+        csv_data_importer.import_data()
+        saved_files = list(downloads.iterdir())
+        assert len(saved_files) == 1
+        saved_files[0].unlink()
 
-        assert result is True
+        write_csv(tmp_path, max_rows + 1)
+        with pytest.raises(ValueError, match='右眼'):
+            csv_data_importer.import_data()
+        assert list(downloads.iterdir()) == []
 
-    def test_returns_false_when_excel_template_missing(self, mock_config_manager, tmp_path):
-        """Excelテンプレートが存在しない場合にFalseを返すことを確認"""
-        mock_config_manager.config = {'Paths': {'output_path': str(tmp_path)}}
-        result = csv_data_importer.import_data()
-        assert result is False
-
-    def test_reads_iclsize_csv_when_present(self, mock_config_manager, tmp_path):
-        """ICLSIZE CSVが存在する場合に読み込まれることを確認"""
-        mock_config_manager.config = {'Paths': {'output_path': str(tmp_path)}}
-
-        excel_file = tmp_path / 'IPCL検査データ注文書.xlsm'
-        excel_file.touch()
-
-        # ICLSIZE CSVを作成
-        iclsize_csv = tmp_path / 'ICLSIZE_data.csv'
-        iclsize_csv.write_text(
-            'ファイル名,検査眼,検査日,CCT (μm),WTW (mm),ACW (mm),CLR (μm),ATA (mm),ACD (mm)\n'
-            'r.jpg,R,2026-01-01,500.0,11.5,12.0,600.0,11.0,3.0\n',
-            encoding='utf-8-sig'
-        )
-
-        mock_workbook = MagicMock()
-        mock_ws = MagicMock()
-        mock_workbook.__getitem__ = MagicMock(return_value=mock_ws)
-
-        with patch('service.csv_data_importer.load_workbook', return_value=mock_workbook), \
-             patch('subprocess.Popen'):
-            result = csv_data_importer.import_data()
-
-        assert result is True
-
-    def test_reads_real_csv_when_present(self, mock_config_manager, tmp_path):
-        """Real CSVが存在する場合に読み込まれることを確認"""
-        mock_config_manager.config = {'Paths': {'output_path': str(tmp_path)}}
-
-        excel_file = tmp_path / 'IPCL検査データ注文書.xlsm'
-        excel_file.touch()
-
-        # Real CSVを作成
-        real_csv = tmp_path / 'Real_data.csv'
-        real_csv.write_text(
-            'ファイル名,検査眼,検査日,Ks (D),Kf (D),CYL (D),Axis (°),AvgK (D),AA (％),ACCP (D),種別\n'
-            'r.jpg,R,2026-01-01,43.5,42.0,-1.5,90,42.75,8.0,41.0,元データ\n',
-            encoding='utf-8-sig'
-        )
-
-        mock_workbook = MagicMock()
-        mock_ws = MagicMock()
-        mock_workbook.__getitem__ = MagicMock(return_value=mock_ws)
-
-        with patch('service.csv_data_importer.load_workbook', return_value=mock_workbook), \
-             patch('subprocess.Popen'):
-            result = csv_data_importer.import_data()
-
-        assert result is True
+    def test_missing_template_raises(self, tmp_path: Path) -> None:
+        """テンプレートがない場合に原因の例外が伝わることを確認"""
+        write_real_csv(tmp_path)
+        with pytest.raises(FileNotFoundError):
+            csv_data_importer.import_data()

@@ -5,7 +5,7 @@ import pandas as pd
 import pytesseract
 
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 import service.base_extractor as base_extractor
 from service.base_extractor import (
@@ -122,6 +122,8 @@ def extract_measurements(
 
         # Axisは別ROIで取得するためリストから除外しOCR結果を順番にマッピング
         measure_items = ['Ks', 'Kf', 'CYL', 'AvgK', 'AA', 'ACCP']
+        if len(numbers) != len(measure_items):
+            logging.warning(f"測定値の行数が想定と異なります: {image_path_obj.name} ({len(numbers)}行)")
         for i, label in enumerate(measure_items):
             if i < len(numbers):
                 # CYLは画像上では正値だが検査値としてはマイナス符号を付与して格納する
@@ -140,33 +142,19 @@ def extract_measurements(
     return measurements
 
 
-def select_representative_row(df: pd.DataFrame) -> Optional[pd.Series]:
+def select_representative_row(df: pd.DataFrame) -> pd.Series | None:
     """AvgKの中央値に最も近い検査値を採用値として選択する"""
-    if df.empty:
+    avgk = pd.Series(pd.to_numeric(df['AvgK (D)'], errors='coerce'))
+    cyl = pd.Series(pd.to_numeric(df['CYL (D)'], errors='coerce'))
+    if avgk.isna().all():
         return None
-    df = df.copy()
-    df['AvgK (D)'] = pd.to_numeric(df['AvgK (D)'], errors='coerce')
-    df['CYL (D)'] = pd.to_numeric(df['CYL (D)'], errors='coerce')
-    median_avgk = df['AvgK (D)'].median()
-    # 中央値と完全一致する行を優先候補とする
-    median_rows = df[df['AvgK (D)'] == median_avgk].copy()
 
-    if median_rows.empty:
-        # 完全一致がない場合は中央値との差が最小の行を選ぶ
-        df['AvgK_diff'] = abs(df['AvgK (D)'] - median_avgk)
-        min_idx_result: Any = df['AvgK_diff'].idxmin()
-        min_idx = int(min_idx_result) if isinstance(min_idx_result, (int, np.integer)) else min_idx_result
-        return df.loc[min_idx].drop('AvgK_diff')
-    elif len(median_rows) > 1:
-        # AvgKが同値で複数候補がある場合はCYLの中央値との差を基準にする
-        median_cyl = df['CYL (D)'].median()
-        median_rows['CYL_diff'] = abs(median_rows['CYL (D)'] - median_cyl)
-        cyl_diff_series: pd.Series = median_rows['CYL_diff']  # type: ignore
-        min_idx_result_2: Any = cyl_diff_series.idxmin()
-        min_idx_2 = int(min_idx_result_2) if isinstance(min_idx_result_2, (int, np.integer)) else min_idx_result_2
-        return median_rows.loc[min_idx_2].drop('CYL_diff')
-    else:
-        return median_rows.iloc[0]
+    avgk_diff = (avgk - avgk.median()).abs()
+    # AvgKが中央値と一致する行の中では、CYLが中央値に最も近い行を優先する
+    cyl_diff = (cyl - cyl.median()).abs().loc[avgk_diff == 0]
+    if cyl_diff.notna().any():
+        return df.loc[cyl_diff.idxmin()]
+    return df.loc[avgk_diff.idxmin()]
 
 
 def process_directory(
@@ -181,7 +169,7 @@ def process_directory(
         config,
         extract_measurements,
         UNITS,
-        None,
+        MEASURE_KEYS,
         progress_callback
     )
 

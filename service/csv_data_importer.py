@@ -29,45 +29,52 @@ def write_data_to_worksheet(df,
                 worksheet.cell(row=i, column=j, value=value)
 
 
-def import_data() -> bool:
-    try:
-        config_manager = ConfigManager()
-        config_manager.load_config()
+def _validate_row_count(df: pd.DataFrame, data_name: str, max_rows: int) -> None:
+    """転記できる行数を超えるデータが切り捨てられないよう、事前にエラーにする"""
+    for eye_type, eye_label in (('R', '右眼'), ('L', '左眼')):
+        row_count = df['検査眼'].tolist().count(eye_type)
+        if row_count > max_rows:
+            raise ValueError(
+                f"{eye_label}の{data_name}データが{row_count}行あり、転記できる{max_rows}行を超えています。"
+                "画像を減らしてから検査データを抽出し直してください"
+            )
 
-        output_path = Path(config_manager.config['Paths']['output_path'])
-        excel_file = output_path / 'IPCL検査データ注文書.xlsm'
 
-        workbook = load_workbook(filename=excel_file, keep_vba=True)
-        worksheet = workbook['転記データ']
+def import_data() -> None:
+    config_manager = ConfigManager()
+    config_manager.load_config()
 
-        iclsize_file = output_path / 'ICLSIZE_data.csv'
-        if iclsize_file.exists():
-            iclsize_df = pd.read_csv(iclsize_file, header=0, parse_dates=['検査日'])
-            # ICLSIZEデータ: 右眼は2行目、左眼は11行目から
-            write_data_to_worksheet(iclsize_df, worksheet, 'R', 2, 9, 9)
-            write_data_to_worksheet(iclsize_df, worksheet, 'L', 11, 9, 9)
+    output_path = Path(config_manager.config['Paths']['output_path'])
+    iclsize_file = output_path / 'ICLSIZE_data.csv'
+    real_file = output_path / 'Real_data.csv'
+    if not iclsize_file.exists() and not real_file.exists():
+        raise ValueError("検査データがありません。先に検査データ抽出を実行してください")
 
-        real_file = output_path / 'Real_data.csv'
-        if real_file.exists():
-            real_df = pd.read_csv(real_file, header=0, parse_dates=['検査日'])
-            # Realデータ: 右眼は22行目、左眼は26行目から
-            write_data_to_worksheet(real_df, worksheet, 'R', 22, 4, 11)
-            write_data_to_worksheet(real_df, worksheet, 'L', 26, 4, 11)
+    workbook = load_workbook(filename=output_path / 'IPCL検査データ注文書.xlsm', keep_vba=True)
+    worksheet = workbook['転記データ']
 
-        # 保存後にExcelで開いたとき基本情報シートを最前面に表示
-        workbook.active = workbook['基本情報']
+    if iclsize_file.exists():
+        iclsize_df = pd.read_csv(iclsize_file, header=0, parse_dates=['検査日'])
+        _validate_row_count(iclsize_df, 'ICLSIZE', max_rows=9)
+        # ICLSIZEデータ: 右眼は2行目、左眼は11行目から
+        write_data_to_worksheet(iclsize_df, worksheet, 'R', 2, 9, 9)
+        write_data_to_worksheet(iclsize_df, worksheet, 'L', 11, 9, 9)
 
-        downloads_path = Path.home() / 'Downloads'
-        current_date = datetime.now().strftime('%y%m%d%H%M')
-        new_filepath = downloads_path / f'IPCL検査データ注文書{current_date}.xlsm'
+    if real_file.exists():
+        real_df = pd.read_csv(real_file, header=0, parse_dates=['検査日'])
+        _validate_row_count(real_df, 'Real', max_rows=4)
+        # Realデータ: 右眼は22行目、左眼は26行目から
+        write_data_to_worksheet(real_df, worksheet, 'R', 22, 4, 11)
+        write_data_to_worksheet(real_df, worksheet, 'L', 26, 4, 11)
 
-        workbook.save(new_filepath)
+    # 保存後にExcelで開いたとき基本情報シートを最前面に表示
+    workbook.active = workbook['基本情報']
 
-        subprocess.Popen(['start', 'excel', str(new_filepath)], shell=True)
-        subprocess.Popen(['explorer', str(downloads_path)], shell=True)
+    downloads_path = Path.home() / 'Downloads'
+    current_date = datetime.now().strftime('%y%m%d%H%M')
+    new_filepath = downloads_path / f'IPCL検査データ注文書{current_date}.xlsm'
 
-        return True
+    workbook.save(new_filepath)
 
-    except Exception as e:
-        logging.error(f"エラーが発生しました: {str(e)}")
-        return False
+    subprocess.Popen(['start', 'excel', str(new_filepath)], shell=True)
+    subprocess.Popen(['explorer', str(downloads_path)], shell=True)

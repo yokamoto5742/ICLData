@@ -1,6 +1,8 @@
 from typing import cast
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 
 def make_main_window(tmp_path):
     """MainWindowインスタンスをモックで生成する"""
@@ -106,31 +108,48 @@ class TestExtractData:
 
         mock_crit.assert_called_once()
 
+    @pytest.mark.parametrize(('run_error', 'message_method'), [
+        (None, 'information'),
+        (RuntimeError('oops'), 'critical'),
+    ])
+    def test_progress_closed_before_message(self, tmp_path, run_error, message_method):
+        """成功時も失敗時も、メッセージより先に進捗ダイアログが閉じることを確認"""
+        window = make_main_window(tmp_path)
+        calls = MagicMock()
+
+        with patch('service.extraction_service.ExtractionService') as mock_service, \
+             patch('app.main_window.QProgressDialog', return_value=calls.progress), \
+             patch(f'app.main_window.QMessageBox.{message_method}', calls.message):
+            mock_service.return_value.run.side_effect = run_error
+            window.extract_data()
+
+        call_names = [c[0] for c in calls.mock_calls]
+        assert call_names.index('progress.close') < call_names.index('message')
+
 
 class TestGenerateOrderForm:
     """generate_order_form のテスト"""
 
-    def test_shows_success_on_true_result(self, tmp_path):
-        """import_data()がTrueを返す場合に完了メッセージが表示されることを確認"""
+    def test_shows_success_when_no_error(self, tmp_path):
+        """import_data()が正常に終わった場合に完了メッセージが表示されることを確認"""
         window = make_main_window(tmp_path)
 
-        with patch('app.main_window.csv_data_importer') as mock_importer, \
+        with patch('app.main_window.csv_data_importer'), \
              patch('PyQt6.QtWidgets.QMessageBox.information') as mock_info:
-            mock_importer.import_data.return_value = True
             window.generate_order_form()
 
         mock_info.assert_called_once()
 
-    def test_shows_warning_on_false_result(self, tmp_path):
-        """import_data()がFalseを返す場合にwarningが表示されることを確認"""
+    def test_shows_cause_on_error(self, tmp_path):
+        """import_data()の例外の内容が画面に表示されることを確認"""
         window = make_main_window(tmp_path)
 
         with patch('app.main_window.csv_data_importer') as mock_importer, \
-             patch('PyQt6.QtWidgets.QMessageBox.warning') as mock_warn:
-            mock_importer.import_data.return_value = False
+             patch('PyQt6.QtWidgets.QMessageBox.critical') as mock_crit:
+            mock_importer.import_data.side_effect = ValueError('検査データがありません')
             window.generate_order_form()
 
-        mock_warn.assert_called_once()
+        assert '検査データがありません' in mock_crit.call_args.args[2]
 
 
 class TestDeleteImages:

@@ -1,3 +1,4 @@
+import logging
 import shutil
 
 from pathlib import Path
@@ -208,40 +209,40 @@ class MainWindow(QMainWindow):
 
     def extract_data(self):
         try:
-            progress = QProgressDialog("検査データを抽出中...", None, 0, 100, self)
-            progress.setWindowModality(Qt.WindowModality.WindowModal)
-            progress.setWindowTitle("処理中")
-            progress.setMinimumDuration(0)
-            progress.setAutoClose(True)
-            progress.setAutoReset(True)
-            progress.setCancelButton(None)
-
-            def on_progress(pct: int, filename: str) -> None:
-                progress.setLabelText(f"処理中: {filename}")
-                progress.setValue(pct)
-
-            service = extraction_service.ExtractionService(self.config_manager)
-            service.run(on_progress)
-            progress.setValue(100)
-
-            output_path = self.config_manager.config.get('Paths', 'output_path')
-            QMessageBox.information(
-                self,
-                "処理完了",
-                f"検査データの抽出が完了しました。\n保存先: {output_path}"
-            )
-
+            self._run_extraction_with_progress()
         except Exception as e:
             QMessageBox.critical(self, "エラー", f"検査データ抽出中にエラーが発生しました: {str(e)}")
+            return
+
+        output_path = self.config_manager.config.get('Paths', 'output_path')
+        QMessageBox.information(
+            self,
+            "処理完了",
+            f"検査データの抽出が完了しました。\n保存先: {output_path}"
+        )
+
+    def _run_extraction_with_progress(self) -> None:
+        progress = QProgressDialog("検査データを抽出中...", None, 0, 100, self)
+        progress.setWindowModality(Qt.WindowModality.WindowModal)
+        progress.setWindowTitle("処理中")
+        progress.setMinimumDuration(0)
+
+        def on_progress(pct: int, filename: str) -> None:
+            progress.setLabelText(f"処理中: {filename}")
+            progress.setValue(pct)
+
+        try:
+            extraction_service.ExtractionService(self.config_manager).run(on_progress)
+        finally:
+            progress.close()
+            progress.deleteLater()
 
     def generate_order_form(self):
         try:
-            result = csv_data_importer.import_data()
-            if result:
-                QMessageBox.information(self, "完了", "計算用ファイルを作成しました")
-            else:
-                QMessageBox.warning(self, "警告", "計算用ファイル作成中にエラーが発生しました。")
+            csv_data_importer.import_data()
+            QMessageBox.information(self, "完了", "計算用ファイルを作成しました")
         except Exception as e:
+            logging.exception("計算用ファイル作成中にエラーが発生しました")
             QMessageBox.critical(self, "エラー", f"計算用ファイル作成中にエラーが発生しました: {str(e)}")
 
     def view_images(self, folder_type: str):

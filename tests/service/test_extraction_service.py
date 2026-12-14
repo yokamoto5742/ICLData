@@ -1,6 +1,8 @@
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from service.extraction_service import ExtractionService, _count_jpeg_files
 
 
@@ -119,6 +121,25 @@ class TestExtractionServiceRun:
             mock_iclsize.process_directory.return_value = []
 
             service.run(lambda pct, fn: None)
+
+        assert not real_csv.exists()
+        assert not iclsize_csv.exists()
+
+    def test_old_csv_deleted_even_if_real_fails(self, tmp_path):
+        """Realの処理で例外が出ても前回のCSVが残らないことを確認"""
+        output_dir = tmp_path / 'output'
+        output_dir.mkdir(parents=True)
+        real_csv = output_dir / 'Real_data.csv'
+        iclsize_csv = output_dir / 'ICLSIZE_data.csv'
+        real_csv.touch()
+        iclsize_csv.touch()
+
+        service = self._make_service(tmp_path)
+
+        with patch('service.extraction_service.Real_data_extractor') as mock_real:
+            mock_real.process_directory.side_effect = ValueError('ocr failed')
+            with pytest.raises(ValueError):
+                service.run(lambda pct, fn: None)
 
         assert not real_csv.exists()
         assert not iclsize_csv.exists()

@@ -1,19 +1,8 @@
 import pandas as pd
 import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock
 
 from service import csv_data_importer
-
-
-@pytest.fixture
-def mock_config_manager():
-    """ConfigManager のモック"""
-    with patch('service.csv_data_importer.ConfigManager') as mock_cls:
-        instance = MagicMock()
-        instance.config = {'Paths': {'output_path': '/mock/output'}}
-        instance.load_config = MagicMock()
-        mock_cls.return_value = instance
-        yield instance
 
 
 @pytest.fixture
@@ -65,37 +54,3 @@ class TestWriteDataToWorksheet:
             sample_iclsize_df, mock_ws, 'L', start_row=11, num_rows=9, num_cols=3
         )
         mock_ws.cell.assert_not_called()
-
-
-class TestImportData:
-    """import_data 関数のテスト"""
-
-    def test_returns_false_on_exception(self, mock_config_manager):
-        """例外発生時に False を返すことを確認"""
-        mock_config_manager.config = {'Paths': {'output_path': '/nonexistent'}}
-        result = csv_data_importer.import_data()
-        assert result is False
-
-    def test_returns_true_on_success(self, mock_config_manager, tmp_path):
-        """正常処理時に True を返すことを確認"""
-        output_path = str(tmp_path)
-        mock_config_manager.config = {'Paths': {'output_path': output_path}}
-
-        with patch('service.csv_data_importer.load_workbook') as mock_wb, \
-             patch('os.path.exists') as mock_exists, \
-             patch('subprocess.Popen'):
-
-            mock_exists.return_value = False
-            mock_workbook = MagicMock()
-            mock_wb.return_value = mock_workbook
-            mock_workbook.__getitem__ = MagicMock(return_value=MagicMock())
-
-            # xlsmファイルのモック
-            excel_file = tmp_path / 'IPCL検査データ注文書.xlsm'
-            excel_file.touch()
-
-            with patch('os.path.join', return_value=str(excel_file)):
-                result = csv_data_importer.import_data()
-
-            # Excelファイルが存在する場合のみ True になるためモックで確認
-            assert isinstance(result, bool)
