@@ -2,6 +2,7 @@ build/
 dist/
 logs/
 .idea/
+__pycache__/
 
 .env
 .coverage
