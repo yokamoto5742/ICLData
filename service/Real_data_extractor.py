@@ -1,15 +1,19 @@
-import cv2
 import logging
+from collections.abc import Callable
+from pathlib import Path
+
+import cv2
 import numpy as np
 import pandas as pd
 import pytesseract
 
-from pathlib import Path
-from typing import Callable, Dict, List, Optional, Tuple
-
 import service.base_extractor as base_extractor
 from service.base_extractor import (
+    Measurements,
     build_measurement_dataframe,
+    crop_roi,
+    get_examination_date,
+    load_image,
     preprocess_image,
 )
 from utils.config_manager import ConfigManager
@@ -26,67 +30,43 @@ UNITS = {
 MEASURE_KEYS = ['Ks', 'Kf', 'CYL', 'Axis', 'AvgK', 'AA', 'ACCP']
 
 
-def extract_measurement_region(image: np.ndarray, config: ConfigManager) -> Tuple[np.ndarray, np.ndarray]:
+def extract_measurement_region(image: np.ndarray, config: ConfigManager) -> tuple[np.ndarray, np.ndarray]:
     """正規化座標を使って測定値領域とAxis領域の2つのROI(関心領域)を切り出す"""
-    height, width = image.shape[:2]
+    def crop(*keys: str) -> np.ndarray:
+        x1, y1, x2, y2 = (float(config.config.get('Real_Measurements', key)) for key in keys)
+        return crop_roi(image, x1, y1, x2, y2)
 
-    roi_coords = {
-        'measurements': {
-            'x1': float(config.config.get('Real_Measurements', 'x1', fallback='0.140')),
-            'y1': float(config.config.get('Real_Measurements', 'y1', fallback='0.565')),
-            'x2': float(config.config.get('Real_Measurements', 'x2', fallback='0.183')),
-            'y2': float(config.config.get('Real_Measurements', 'y2', fallback='0.700'))
-        },
-        'axis': {
-            'x1': float(config.config.get('Real_Measurements', 'x3', fallback='0.225')),
-            'y1': float(config.config.get('Real_Measurements', 'y3', fallback='0.610')),
-            'x2': float(config.config.get('Real_Measurements', 'x4', fallback='0.2485')),
-            'y2': float(config.config.get('Real_Measurements', 'y4', fallback='0.633'))
-        }
-    }
+    return crop('x1', 'y1', 'x2', 'y2'), crop('x3', 'y3', 'x4', 'y4')
 
-    # 正規化座標をピクセル座標に変換して切り出し
-    roi_measurements = image[
-        int(height * roi_coords['measurements']['y1']):int(height * roi_coords['measurements']['y2']),
-        int(width * roi_coords['measurements']['x1']):int(width * roi_coords['measurements']['x2'])
-    ]
-    roi_axis = image[
-        int(height * roi_coords['axis']['y1']):int(height * roi_coords['axis']['y2']),
-        int(width * roi_coords['axis']['x1']):int(width * roi_coords['axis']['x2'])
-    ]
 
-    return roi_measurements, roi_axis
+def parse_numbers(ocr_text: str) -> list[str]:
+    """OCR結果を行ごとに解析し有効な数値のみを順番に収集する"""
+    numbers = []
+    for line in ocr_text.split('\n'):
+        clean_line = ''.join(char for char in line if char.isdigit() or char == '.')
+        try:
+            numbers.append(str(float(clean_line)))
+        except ValueError:
+            continue
+    return numbers
 
 
 def extract_measurements(
         image_path: str,
         eye_side: str,
         config: ConfigManager
-) -> Dict[str, Optional[str]]:
-    measurements: Dict[str, Optional[str]] = {
-        'ファイル名': Path(image_path).name,
-        '検査日': None,
+) -> Measurements:
+    image_path_obj = Path(image_path)
+    measurements: Measurements = {
+        'ファイル名': image_path_obj.name,
         '検査眼': eye_side,
-        'Ks': None,
-        'Kf': None,
-        'CYL': None,
-        'Axis': None,
-        'AvgK': None,
-        'AA': None,
-        'ACCP': None
+        '検査日': None,
     }
+    measurements.update(dict.fromkeys(MEASURE_KEYS))
 
     try:
-        image_path_obj = Path(image_path)
-        if not image_path_obj.exists():
-            raise FileNotFoundError(f"画像ファイルが見つかりません: {image_path}")
-
-        modified_time = image_path_obj.stat().st_mtime
-        measurements['検査日'] = pd.Timestamp.fromtimestamp(modified_time).strftime('%Y/%m/%d')
-
-        image = cv2.imread(str(image_path_obj))
-        if image is None:
-            raise ValueError(f"画像の読み込みに失敗しました: {image_path}")
+        measurements['検査日'] = get_examination_date(image_path_obj)
+        image = load_image(image_path_obj)
 
         roi_measurements, roi_axis = extract_measurement_region(image, config)
         processed_measurements = preprocess_image(roi_measurements)
@@ -105,33 +85,19 @@ def extract_measurements(
         text_measurements = pytesseract.image_to_string(processed_measurements, config=custom_config_measurements)
         text_axis = pytesseract.image_to_string(processed_axis, config=custom_config_axis)
 
-        # OCR結果を行ごとに解析し有効な数値のみを順番に収集する
-        numbers = []
-        for line in text_measurements.split('\n'):
-            clean_line = ''.join(filter(lambda x: x.isdigit() or x == '.', line.strip()))
-            if clean_line:
-                try:
-                    numbers.append(str(float(clean_line)))
-                except ValueError:
-                    continue
-
-        # Axisは1行のみで数字以外を除去して取得する
-        axis_value = ''.join(filter(str.isdigit, text_axis)) or None
-
         # Axisは別ROIで取得するためリストから除外しOCR結果を順番にマッピング
+        numbers = parse_numbers(text_measurements)
         measure_items = ['Ks', 'Kf', 'CYL', 'AvgK', 'AA', 'ACCP']
         if len(numbers) != len(measure_items):
             logging.warning(f"測定値の行数が想定と異なります: {image_path_obj.name} ({len(numbers)}行)")
-        for i, label in enumerate(measure_items):
-            if i < len(numbers):
-                # CYLは画像上では正値だが検査値としてはマイナス符号を付与して格納する
-                if label == 'CYL' and numbers[i] != '0.0':
-                    measurements[label] = str(-float(numbers[i]))
-                else:
-                    measurements[label] = numbers[i]
+        measurements.update(zip(measure_items, numbers))
 
-        if measurements['CYL'] is not None and measurements['CYL'] != '0.0':
-            measurements['Axis'] = axis_value
+        cyl = measurements['CYL']
+        if cyl is not None and cyl != '0.0':
+            # CYLは画像上では正値だが検査値としてはマイナス符号を付与して格納する
+            measurements['CYL'] = str(-float(cyl))
+            # Axisは1行のみで数字以外を除去して取得する
+            measurements['Axis'] = ''.join(filter(str.isdigit, text_axis)) or None
 
     except Exception as e:
         logging.error(f"測定値抽出中にエラーが発生: {str(e)}")
@@ -159,8 +125,8 @@ def process_directory(
     directory_path: str,
     eye_side: str,
     config: ConfigManager,
-    progress_callback: Optional[Callable[[str], None]] = None,
-) -> List[Dict[str, Optional[str]]]:
+    progress_callback: Callable[[str], None] | None = None,
+) -> list[Measurements]:
     return base_extractor.process_directory(
         directory_path,
         eye_side,
@@ -172,14 +138,12 @@ def process_directory(
 
 
 def create_separated_dataframe(
-    right_measurements: List[Dict[str, Optional[str]]],
-    left_measurements: List[Dict[str, Optional[str]]]
+    right_measurements: list[Measurements],
+    left_measurements: list[Measurements]
 ) -> pd.DataFrame:
     """右眼・左眼の元データと採用値を結合したDataFrameを生成する"""
-    common_columns = ['ファイル名', '検査眼', '検査日']
-
-    right_df = build_measurement_dataframe(right_measurements, common_columns, MEASURE_KEYS, UNITS)
-    left_df = build_measurement_dataframe(left_measurements, common_columns, MEASURE_KEYS, UNITS)
+    right_df = build_measurement_dataframe(right_measurements, MEASURE_KEYS, UNITS)
+    left_df = build_measurement_dataframe(left_measurements, MEASURE_KEYS, UNITS)
 
     # 元データにラベルを付与する
     if not right_df.empty:

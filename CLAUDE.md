@@ -26,7 +26,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## モジュール間の暗黙の契約
 
-- **CSV の列順 = Excel の列**: `csv_data_importer.py` は列名ではなく位置で転記する（ICLSIZE は先頭9列、Real は先頭11列）。抽出側の `MEASURE_KEYS` や `common_columns` の順序を変えると注文書の列がずれる。
+- **CSV の列順 = Excel の列**: `csv_data_importer.py` は列名ではなく位置で転記する（ICLSIZE は先頭9列、Real は先頭11列）。抽出側の `MEASURE_KEYS` や `COMMON_COLUMNS` の順序を変えると注文書の列がずれる。
 - **Excel の行数**: シート `転記データ` の開始行は固定で、片眼あたり ICLSIZE は9行、Real は4行まで。Real は各眼の最後に `採用値` の行が付くため、画像は片眼3枚まで。上限を超えると切り捨てずに `ValueError` を出し、注文書を作らない。
 - **Real の値は OCR の行順で割り当てる**: `Ks, Kf, CYL, AvgK, AA, ACCP` の順。1行読み落とすと以降の値がすべてずれる。6行そろわないときは警告をログに出す。Axis は別の ROI から読む。
 - **CYL の符号**: 画面上は正の値だが、負の値にして格納する。

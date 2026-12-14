@@ -3,12 +3,14 @@ import pandas as pd
 import pytest
 from unittest.mock import patch
 
+from service.base_extractor import Measurements
 from service.Real_data_extractor import (
     MEASURE_KEYS,
     UNITS,
     create_separated_dataframe,
     extract_measurement_region,
     extract_measurements,
+    parse_numbers,
     process_directory,
     select_representative_row,
 )
@@ -33,18 +35,25 @@ class TestExtractMeasurementRegion:
         assert roi1.ndim == 3
         assert roi2.ndim == 3
 
-    def test_fallback_coordinates_used(self):
-        """config.get でfallbackが使われるケースを確認"""
-        from unittest.mock import MagicMock, patch
-        with patch('utils.config_manager.ConfigManager.load_config'):
-            from utils.config_manager import ConfigManager
-            config = ConfigManager.__new__(ConfigManager)
-            config.config = MagicMock()
-            config.config.get.side_effect = lambda s, k, **kwargs: kwargs.get('fallback', '0.1')
+    def test_regions_match_config(self, mock_config):
+        """測定値はx1〜y2、Axisはx3〜y4の領域が切り出されることを確認"""
+        ratios = {'x1': '0.1', 'y1': '0.2', 'x2': '0.3', 'y2': '0.5', 'x3': '0.6', 'y3': '0.7', 'x4': '0.8', 'y4': '0.8'}
+        mock_config.config.get.side_effect = lambda section, key: ratios[key]
+        rows, columns = np.indices((100, 100))
+        image = np.dstack([rows, columns, rows]).astype(np.uint8)
 
-        image = np.ones((400, 400, 3), dtype=np.uint8)
-        roi1, _roi2 = extract_measurement_region(image, config)
-        assert roi1.size >= 0
+        measurements, axis = extract_measurement_region(image, mock_config)
+
+        assert np.array_equal(measurements, image[20:50, 10:30])
+        assert np.array_equal(axis, image[70:80, 60:80])
+
+
+class TestParseNumbers:
+    """parse_numbers のテスト"""
+
+    def test_collects_valid_numbers_in_order(self):
+        """空行や数値でない行を除き、上から順に数値を返すことを確認"""
+        assert parse_numbers('43.5\n\n . \n abc\n1.2.3\n 42 D\n') == ['43.5', '42.0']
 
 
 class TestExtractMeasurements:
@@ -235,7 +244,7 @@ class TestSelectRepresentativeRow:
         df = self._make_df([42.0, 43.0, 44.0])
         result = select_representative_row(df)
         assert result is not None
-        assert float(result['AvgK (D)']) == 43.0
+        assert str(result['AvgK (D)']) == '43.0'
 
     def test_two_rows_returns_closest_to_median(self):
         """2行から中央値に最も近い行を返すことを確認"""
@@ -253,7 +262,7 @@ class TestSelectRepresentativeRow:
 class TestCreateSeparatedDataframe:
     """create_separated_dataframe のテスト"""
 
-    def _make_measurement(self, eye):
+    def _make_measurement(self, eye: str) -> Measurements:
         return {
             'ファイル名': f'{eye}.jpg',
             '検査眼': eye,
@@ -306,6 +315,14 @@ class TestCreateSeparatedDataframe:
         df = create_separated_dataframe(right, [])
         assert 'AvgK (D)' in df.columns
 
+    def test_column_order_matches_excel(self):
+        """Excelの転記位置を決める列順が変わっていないことを確認"""
+        expected = ['ファイル名', '検査眼', '検査日', 'Ks (D)', 'Kf (D)', 'CYL (D)', 'Axis (°)',
+                    'AvgK (D)', 'AA (％)', 'ACCP (D)', '種別']
+        right = [self._make_measurement('R')]
+        left = [self._make_measurement('L')]
+        for measurements in ((right, left), (right, []), ([], left)):
+            assert create_separated_dataframe(*measurements).columns.tolist() == expected
 
 
 class TestProcessDirectory:

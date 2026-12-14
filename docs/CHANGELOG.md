@@ -4,6 +4,13 @@
 
 このファイルのフォーマットは [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に基づいており、バージョニングは [Semantic Versioning](https://semver.org/lang/ja/) に従います。
 
+## [1.0.6] - 2026-12-14
+
+### 変更
+
+- **base_extractor**, **extraction_service**, **Real_data_extractor**, **ICLSIZE_data_extractor**: RealとICLSIZEで重複していた画像の読み込み、検査日の取得、領域の切り出し、CSVの書き出しを共通関数にまとめた。CSVの内容と列順は変わらない
+- **Real_data_extractor**: Realの読み取り領域の座標を `config.ini` だけで管理するようにした。コード内の既定値はなくなったため、`[Real_Measurements]` の座標がないと、その画像の測定値は抽出できずログにエラーが残る
+
 ## [1.0.5] - 2026-12-14
 
 ### 変更

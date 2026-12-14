@@ -1,8 +1,8 @@
 import numpy as np
-import pandas as pd
 import pytest
 from unittest.mock import patch
 
+from service.base_extractor import Measurements
 from service.ICLSIZE_data_extractor import (
     create_separated_dataframe,
     extract_measurements,
@@ -207,8 +207,7 @@ class TestExtractMeasurements:
              patch('pytesseract.image_to_string', return_value='500.0'):
             result = extract_measurements(str(dummy), 'R', mock_config)
 
-        assert result['検査眼'] == 'R'
-        assert 'CCT' in result
+        assert [result[key] for key in ('CCT', 'WTW', 'ACW', 'CLR', 'ATA', 'ACD')] == [500.0] * 6
 
 
 
@@ -229,7 +228,7 @@ class TestProcessDirectory:
 class TestCreateSeparatedDataframe:
     """create_separated_dataframe のテスト"""
 
-    def _make_measurement(self, eye):
+    def _make_measurement(self, eye: str) -> Measurements:
         return {
             'ファイル名': f'{eye}.jpg',
             '検査眼': eye,
@@ -272,14 +271,11 @@ class TestCreateSeparatedDataframe:
         df = create_separated_dataframe(right, [])
         assert 'CCT (μm)' in df.columns
 
-    def test_exception_in_dataframe_creation_returns_empty(self):
-        """DataFrameの作成中に例外が発生した場合に空DataFrameを返すことを確認"""
-        # 必要なカラムが欠損したデータを渡してKeyErrorを発生させる
-        bad_data = [{'ファイル名': 'x.jpg', '検査眼': 'R'}]  # 他のカラムが欠損
-        result = create_separated_dataframe(bad_data, [])
-
-        # 例外キャッチ後に空DataFrameが返ることを確認
-        assert isinstance(result, pd.DataFrame)
+    def test_column_order_matches_excel(self):
+        """Excelの転記位置を決める列順が変わっていないことを確認"""
+        df = create_separated_dataframe([self._make_measurement('R')], [])
+        assert df.columns.tolist() == ['ファイル名', '検査眼', '検査日', 'CCT (μm)', 'WTW (mm)', 'ACW (mm)',
+                                       'CLR (μm)', 'ATA (mm)', 'ACD (mm)']
 
     def test_multiple_measurements_per_eye(self):
         """複数測定値がすべて含まれることを確認"""
