@@ -129,6 +129,14 @@ class TestExtractionServiceRun:
         assert processed_dir.exists()
         assert not (processed_dir / 'old.jpg').exists()
 
+    def test_delete_csv_files(self, service, tmp_path):
+        """2つのCSVだけが削除され、CSVがなくてもエラーにならないことを確認"""
+        for name in ('Real_data.csv', 'ICLSIZE_data.csv', 'other.csv'):
+            (tmp_path / name).touch()
+        service.delete_csv_files()
+        service.delete_csv_files()
+        assert [path.name for path in tmp_path.glob('*.csv')] == ['other.csv']
+
     def test_exports_csv_for_each_image_type(self, service, tmp_path, tmp_image_dirs):
         """4フォルダの画像が、右眼・左眼の順で対応するCSVに決まった列順で出力されることを確認"""
         for folder, directory in tmp_image_dirs.items():

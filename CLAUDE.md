@@ -46,3 +46,4 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - バックアップは1世代のみで、実行時に以前のバックアップをすべて削除してから作成する。
 - 終了時の確認で「はい」を選ぶと、バックアップ後に元画像も削除する。
+- 画像の削除時（「検査画像削除」と終了時の「はい」）は抽出済みの CSV も削除する。注文書を作り直せるよう、転記後には削除しない。

@@ -231,20 +231,27 @@ class MainWindow(QMainWindow):
         if failed_files:
             QMessageBox.warning(self, "警告", "次のファイルを処理できませんでした:\n" + "\n".join(failed_files))
 
+    def _back_up_and_delete_images(self) -> int:
+        """次の患者に前のデータが転記されないよう、抽出済みのCSVも画像とあわせて削除する"""
+        # CSVが使用中で削除できないときに画像だけ消えないよう、先にCSVを削除する
+        extraction_service.ExtractionService(self.config_manager).delete_csv_files()
+        total_copied, failed_files = self.backup_manager.perform_backup(delete_source=True)
+        self._show_failed_files(failed_files)
+        return total_copied
+
     def delete_images(self) -> None:
         try:
             reply = QMessageBox.question(
                 self,
                 "確認",
-                "画像ファイルを削除してもよろしいですか？\n(画像ファイルは自動的にバックアップされます)",
+                "画像ファイルを削除してもよろしいですか？\n(画像ファイルは自動的にバックアップされます。抽出済みのCSVも削除されます)",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
             )
 
             if reply != QMessageBox.StandardButton.Yes:
                 return
 
-            total_copied, failed_files = self.backup_manager.perform_backup(delete_source=True)
-            self._show_failed_files(failed_files)
+            total_copied = self._back_up_and_delete_images()
             if total_copied > 0:
                 QMessageBox.information(
                     self,
@@ -292,8 +299,7 @@ class MainWindow(QMainWindow):
             )
 
             if reply == QMessageBox.StandardButton.Yes:
-                total_copied, failed_files = self.backup_manager.perform_backup(delete_source=True)
-                self._show_failed_files(failed_files)
+                total_copied = self._back_up_and_delete_images()
                 if total_copied > 0:
                     QMessageBox.information(self, "完了", "バックアップが完了しました")
 

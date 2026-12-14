@@ -12,15 +12,17 @@ from utils.image_files import list_jpeg_files
 class ExtractionService:
     def __init__(self, config: ConfigManager) -> None:
         self.config = config
+        self.real_output = config.get_path('output_path') / 'Real_data.csv'
+        self.iclsize_output = config.get_path('output_path') / 'ICLSIZE_data.csv'
+
+    def delete_csv_files(self) -> None:
+        self.real_output.unlink(missing_ok=True)
+        self.iclsize_output.unlink(missing_ok=True)
 
     def run(self, progress_callback: Callable[[int, str], None]) -> None:
-        output_path = self.config.get_path('output_path')
-        output_path.mkdir(parents=True, exist_ok=True)
-        real_output = output_path / 'Real_data.csv'
-        iclsize_output = output_path / 'ICLSIZE_data.csv'
-        # 途中で失敗しても前の患者のデータが残らないよう、処理を始める前に両方とも削除する
-        real_output.unlink(missing_ok=True)
-        iclsize_output.unlink(missing_ok=True)
+        self.real_output.parent.mkdir(parents=True, exist_ok=True)
+        # 途中で失敗しても前の患者のデータが残らないよう、処理を始める前に削除する
+        self.delete_csv_files()
 
         self._prepare_debug_dir()
 
@@ -34,8 +36,8 @@ class ExtractionService:
             pct = int(processed * 100 / total) if total > 0 else 0
             progress_callback(pct, filename)
 
-        self._export_csv(real_data_extractor, 'Real', real_output, per_image)
-        self._export_csv(iclsize_data_extractor, 'ICLSIZE', iclsize_output, per_image)
+        self._export_csv(real_data_extractor, 'Real', self.real_output, per_image)
+        self._export_csv(iclsize_data_extractor, 'ICLSIZE', self.iclsize_output, per_image)
 
     def _export_csv(self, extractor: ModuleType, image_type: str, output_file: Path,
                     progress_callback: Callable[[str], None]) -> None:

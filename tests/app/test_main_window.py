@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from pathlib import Path
 from typing import cast
 from unittest.mock import MagicMock, patch
 
@@ -197,6 +198,48 @@ class TestBackupErrors:
 
         mock_crit.assert_called_once()
         mock_close.assert_not_called()
+
+
+class TestDeleteCsvWithImages:
+    """画像の削除にあわせたCSVの削除のテスト"""
+
+    @pytest.fixture
+    def window(self, qapp: QApplication, config_ini: ConfigManager, tmp_image_dirs: dict[str, Path]) -> MainWindow:
+        """画像とCSVがある状態の、実際の画面"""
+        output_path = config_ini.get_path('output_path')
+        for file_path in (tmp_image_dirs['Right_Real'] / '1.jpg', output_path / 'Real_data.csv',
+                          output_path / 'ICLSIZE_data.csv'):
+            file_path.touch()
+        return MainWindow(config_ini)
+
+    @pytest.mark.parametrize('action', ['delete_images', 'close_application'])
+    @pytest.mark.parametrize(('reply', 'remains'), [
+        (QMessageBox.StandardButton.Yes, False),
+        (QMessageBox.StandardButton.No, True),
+    ])
+    def test_csv_deleted_only_with_images(self, window, tmp_path, tmp_image_dirs, action, reply, remains):
+        """「はい」なら画像とCSVの両方が消え、「いいえ」ならどちらも残ることを確認"""
+        with patch.object(QMessageBox, 'question', return_value=reply), \
+             patch.object(QMessageBox, 'information'):
+            getattr(window, action)()
+
+        for file_path in (tmp_image_dirs['Right_Real'] / '1.jpg', tmp_path / 'Real_data.csv',
+                          tmp_path / 'ICLSIZE_data.csv'):
+            assert file_path.exists() == remains
+
+    @pytest.mark.parametrize('action', ['delete_images', 'close_application'])
+    def test_images_remain_when_csv_is_in_use(self, window, tmp_image_dirs, action):
+        """CSVを削除できない場合は、エラーを表示して画像を残し、終了もしないことを確認"""
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.StandardButton.Yes), \
+             patch('service.extraction_service.ExtractionService.delete_csv_files',
+                   side_effect=PermissionError('in use')), \
+             patch.object(QMessageBox, 'critical') as mock_crit, \
+             patch.object(MainWindow, 'close') as mock_close:
+            getattr(window, action)()
+
+        mock_crit.assert_called_once()
+        mock_close.assert_not_called()
+        assert (tmp_image_dirs['Right_Real'] / '1.jpg').exists()
 
 
 class TestButtons:
