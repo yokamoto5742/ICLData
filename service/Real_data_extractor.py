@@ -137,49 +137,23 @@ def process_directory(
     )
 
 
+def _build_eye_dataframe(measurements: list[Measurements]) -> pd.DataFrame:
+    """片眼の元データの末尾に採用値の行を付けたDataFrameを生成する"""
+    df = build_measurement_dataframe(measurements, MEASURE_KEYS, UNITS)
+    df['種別'] = '元データ'
+    selected = select_representative_row(df)
+    if selected is None:
+        return df
+    selected_df = selected.to_frame().T.assign(種別='採用値')
+    return pd.concat([df, selected_df], ignore_index=True)
+
+
 def create_separated_dataframe(
     right_measurements: list[Measurements],
     left_measurements: list[Measurements]
 ) -> pd.DataFrame:
     """右眼・左眼の元データと採用値を結合したDataFrameを生成する"""
-    right_df = build_measurement_dataframe(right_measurements, MEASURE_KEYS, UNITS)
-    left_df = build_measurement_dataframe(left_measurements, MEASURE_KEYS, UNITS)
-
-    # 元データにラベルを付与する
-    if not right_df.empty:
-        right_df.insert(0, '種別', '元データ')
-    if not left_df.empty:
-        left_df.insert(0, '種別', '元データ')
-
-    right_selected = select_representative_row(right_df)
-    left_selected = select_representative_row(left_df)
-
-    # 元データ → 採用値の順に右眼・左眼を並べる
-    final_dfs = []
-    if not right_df.empty:
-        final_dfs.append(right_df)
-    if right_selected is not None:
-        right_selected_df = pd.DataFrame([right_selected])
-        right_selected_df['種別'] = '採用値'
-        final_dfs.append(right_selected_df)
-    if not left_df.empty:
-        final_dfs.append(left_df)
-    if left_selected is not None:
-        left_selected_df = pd.DataFrame([left_selected])
-        left_selected_df['種別'] = '採用値'
-        final_dfs.append(left_selected_df)
-
-    if not final_dfs:
-        return pd.DataFrame()
-
-    combined_df_result = pd.concat(final_dfs, ignore_index=True)
-    combined_df: pd.DataFrame = combined_df_result if isinstance(combined_df_result, pd.DataFrame) else pd.DataFrame()
-
-    # 種別列を末尾へ移動する
-    cols = combined_df.columns.tolist()
-    if '種別' in cols:
-        cols.remove('種別')
-        cols.append('種別')
-        combined_df = combined_df[cols]  # type: ignore
-
-    return combined_df
+    return pd.concat(
+        [_build_eye_dataframe(right_measurements), _build_eye_dataframe(left_measurements)],
+        ignore_index=True,
+    )

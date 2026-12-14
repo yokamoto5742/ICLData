@@ -291,6 +291,17 @@ class TestCreateSeparatedDataframe:
         df = create_separated_dataframe(right, left)
         assert '採用値' in df['種別'].values
 
+    def test_rows_are_ordered_by_eye_with_selected_last(self):
+        """右眼、左眼の順に並び、各眼の最後に採用値の行が付くことを確認"""
+        right = [self._make_measurement('R') | {'ファイル名': f'R{i}.jpg', 'AvgK': avgk}
+                 for i, avgk in enumerate(['42.0', '44.0', '43.0'])]
+        left = [self._make_measurement('L')]
+        df = create_separated_dataframe(right, left)
+        assert list(zip(df['ファイル名'], df['種別'])) == [
+            ('R0.jpg', '元データ'), ('R1.jpg', '元データ'), ('R2.jpg', '元データ'), ('R2.jpg', '採用値'),
+            ('L.jpg', '元データ'), ('L.jpg', '採用値'),
+        ]
+
     def test_empty_right_returns_left_data(self):
         """右眼データが空の場合に左眼データが含まれることを確認"""
         left = [self._make_measurement('L')]

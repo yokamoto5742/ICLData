@@ -4,6 +4,12 @@
 
 このファイルのフォーマットは [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に基づいており、バージョニングは [Semantic Versioning](https://semver.org/lang/ja/) に従います。
 
+## [1.0.7] - 2026-12-14
+
+### 変更
+
+- **Real_data_extractor**: 元データに採用値の行を付ける処理を片眼ごとの関数に整理し、左右の重複をなくした。CSVの内容と列順は変わらない
+
 ## [1.0.6] - 2026-12-14
 
 ### 変更
