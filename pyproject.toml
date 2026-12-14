@@ -1,0 +1,37 @@
+[project]
+name = "ICLData"
+version = "1.0.2"
+requires-python = ">=3.13"
+
+dependencies = [
+    "numpy>=1.24.4",
+    "opencv-python>=4.10.0.84",
+    "openpyxl>=3.1.5",
+    "pandas>=2.0.3",
+    "pillow>=11.0.0",
+    "PyQt6>=6.7.1",
+    "pytesseract>=0.3.13",
+]
+
+[dependency-groups]
+dev = [
+    "coverage>=7.10.1",
+    "pyinstaller>=6.14.2",
+    "pyright>=1.1.407",
+    "pytest>=8.4.1",
+    "pytest-cov>=6.2.1",
+    "pytest-mock>=3.14.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+
+[tool.pyright]
+typeCheckingMode = "standard"
+pythonVersion = "3.13"
+include = ["app", "service", "utils", "tests"]
+exclude = ["**/__pycache__", ".venv"]
+reportMissingTypeStubs = false
+reportUnusedVariable = true
+reportUnusedImport = true
