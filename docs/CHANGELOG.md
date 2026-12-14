@@ -4,6 +4,12 @@
 
 このファイルのフォーマットは [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に基づいており、バージョニングは [Semantic Versioning](https://semver.org/lang/ja/) に従います。
 
+## [1.0.9] - 2026-12-14
+
+### 変更
+
+- **app/main_window.py**: 画像取り込みと検査画像表示の4つのボタンの作成を共通化し、重複していた例外の指定を整理した。画面の見た目と動作は変わらない
+
 ## [1.0.8] - 2026-12-14
 
 ### 変更

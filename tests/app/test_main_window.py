@@ -1,13 +1,16 @@
+from collections.abc import Iterator
 from typing import cast
 from unittest.mock import MagicMock, patch
 
 import pytest
+from PyQt6.QtWidgets import QApplication, QGroupBox, QPushButton
+
+from app.main_window import MainWindow
+from utils.config_manager import ConfigManager
 
 
 def make_main_window(tmp_path):
     """MainWindowインスタンスをモックで生成する"""
-    from app.main_window import MainWindow
-
     mock_cm = MagicMock()
     cast(MagicMock, mock_cm.config.get).return_value = str(tmp_path)
 
@@ -18,13 +21,6 @@ def make_main_window(tmp_path):
     window.config_manager = mock_cm
     window.backup_manager = mock_bm
     window.image_service = mock_image_service
-
-    # ボタンモックを設定
-    for attr in ['right_real_btn', 'left_real_btn', 'right_iclsize_btn', 'left_iclsize_btn',
-                 'return_desktop_btn', 'open_folder_btn', 'extract_data_btn', 'generate_order_btn',
-                 'view_right_real_btn', 'view_left_real_btn', 'view_right_iclsize_btn',
-                 'view_left_iclsize_btn', 'delete_images_btn', 'restore_backup_btn', 'close_btn']:
-        setattr(window, attr, MagicMock())
 
     return window
 
@@ -182,17 +178,42 @@ class TestDeleteImages:
         cast(MagicMock, window.backup_manager.perform_backup).assert_not_called()
 
 
-class TestConnectSignals:
-    """connect_signals のテスト"""
+class TestButtons:
+    """画面のボタンのテスト"""
 
-    def test_all_buttons_have_signals_connected(self, tmp_path):
-        """全ボタンのシグナルが接続されることを確認"""
-        window = make_main_window(tmp_path)
-        window.connect_signals()
+    @pytest.fixture
+    def window(self, qapp: QApplication, config_ini: ConfigManager) -> Iterator[MainWindow]:
+        """ボタンから呼ばれる処理をモックにした、実際の画面"""
+        handlers = ('import_images', 'view_images', 'return_to_desktop', 'open_image_folder', 'extract_data',
+                    'generate_order_form', 'delete_images', 'restore_backup', 'close_application')
+        with patch.multiple(MainWindow, **{name: MagicMock() for name in handlers}):
+            yield MainWindow(config_ini)
 
-        for btn_name in ['right_real_btn', 'left_real_btn', 'right_iclsize_btn', 'left_iclsize_btn',
-                         'return_desktop_btn', 'open_folder_btn', 'extract_data_btn', 'generate_order_btn',
-                         'view_right_real_btn', 'view_left_real_btn', 'view_right_iclsize_btn',
-                         'view_left_iclsize_btn', 'delete_images_btn', 'restore_backup_btn', 'close_btn']:
-            btn = getattr(window, btn_name)
-            btn.clicked.connect.assert_called_once()
+    @pytest.mark.parametrize(('section_title', 'handler'), [
+        ('デスクトップ上の画像取り込み', 'import_images'),
+        ('検査画像表示', 'view_images'),
+    ])
+    def test_folder_buttons_pass_folder_type(self, window: MainWindow, section_title: str, handler: str) -> None:
+        """4つのボタンがそれぞれ対応するフォルダの種類を渡すことを確認"""
+        section = next(box for box in window.findChildren(QGroupBox) if box.title() == section_title)
+        expected = {'右眼 Real': 'Right_Real', '左眼 Real': 'Left_Real',
+                    '右眼 ICLSIZE': 'Right_ICLSIZE', '左眼 ICLSIZE': 'Left_ICLSIZE'}
+        buttons = section.findChildren(QPushButton)
+        assert {button.text() for button in buttons} == set(expected)
+        for button in buttons:
+            button.click()
+            assert getattr(window, handler).call_args.args == (expected[button.text()],)
+
+    @pytest.mark.parametrize(('text', 'handler'), [
+        ('画像をデスクトップに戻す', 'return_to_desktop'),
+        ('画像フォルダを開く', 'open_image_folder'),
+        ('検査データ抽出', 'extract_data'),
+        ('計算用ファイル作成', 'generate_order_form'),
+        ('検査画像削除', 'delete_images'),
+        ('バックアップ復元', 'restore_backup'),
+        ('終了', 'close_application'),
+    ])
+    def test_other_buttons_call_handler(self, window: MainWindow, text: str, handler: str) -> None:
+        """各ボタンが対応する処理を1回呼ぶことを確認"""
+        next(button for button in window.findChildren(QPushButton) if button.text() == text).click()
+        getattr(window, handler).assert_called_once()

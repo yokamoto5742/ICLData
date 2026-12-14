@@ -1,5 +1,5 @@
 import logging
-import shutil
+from collections.abc import Callable
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
@@ -55,27 +55,22 @@ class MainWindow(QMainWindow):
         layout.addWidget(self._create_image_viewer_section())
         layout.addWidget(self._create_system_management_section())
 
+    def _create_folder_button_grid(self, on_click: Callable[[str], None], min_height: int = 0) -> QGridLayout:
+        """右眼・左眼 × Real・ICLSIZE の4つのボタンを並べ、押したフォルダの種類をon_clickに渡す"""
+        grid = QGridLayout()
+        for row, image_type in enumerate(('Real', 'ICLSIZE')):
+            for column, (side, label) in enumerate((('Right', '右眼'), ('Left', '左眼'))):
+                button = QPushButton(f"{label} {image_type}")
+                button.setStyleSheet(PRIMARY_BUTTON_STYLE)
+                button.setMinimumHeight(min_height)
+                button.clicked.connect(lambda _checked, folder=f'{side}_{image_type}': on_click(folder))
+                grid.addWidget(button, row, column)
+        return grid
+
     def _create_import_section(self) -> QGroupBox:
         section = QGroupBox("デスクトップ上の画像取り込み")
         layout = QVBoxLayout()
-        grid = QGridLayout()
-
-        self.right_real_btn = QPushButton("右眼 Real")
-        self.left_real_btn = QPushButton("左眼 Real")
-        self.right_iclsize_btn = QPushButton("右眼 ICLSIZE")
-        self.left_iclsize_btn = QPushButton("左眼 ICLSIZE")
-
-        for btn in [self.right_real_btn, self.left_real_btn,
-                    self.right_iclsize_btn, self.left_iclsize_btn]:
-            btn.setStyleSheet(PRIMARY_BUTTON_STYLE)
-            btn.setMinimumHeight(50)
-
-        grid.addWidget(self.right_real_btn, 0, 0)
-        grid.addWidget(self.left_real_btn, 0, 1)
-        grid.addWidget(self.right_iclsize_btn, 1, 0)
-        grid.addWidget(self.left_iclsize_btn, 1, 1)
-
-        layout.addLayout(grid)
+        layout.addLayout(self._create_folder_button_grid(self.import_images, min_height=50))
         section.setLayout(layout)
         return section
 
@@ -112,23 +107,7 @@ class MainWindow(QMainWindow):
     def _create_image_viewer_section(self) -> QGroupBox:
         section = QGroupBox("検査画像表示")
         layout = QVBoxLayout()
-        grid = QGridLayout()
-
-        self.view_right_real_btn = QPushButton("右眼 Real")
-        self.view_left_real_btn = QPushButton("左眼 Real")
-        self.view_right_iclsize_btn = QPushButton("右眼 ICLSIZE")
-        self.view_left_iclsize_btn = QPushButton("左眼 ICLSIZE")
-
-        for btn in [self.view_right_real_btn, self.view_left_real_btn,
-                    self.view_right_iclsize_btn, self.view_left_iclsize_btn]:
-            btn.setStyleSheet(PRIMARY_BUTTON_STYLE)
-
-        grid.addWidget(self.view_right_real_btn, 0, 0)
-        grid.addWidget(self.view_left_real_btn, 0, 1)
-        grid.addWidget(self.view_right_iclsize_btn, 1, 0)
-        grid.addWidget(self.view_left_iclsize_btn, 1, 1)
-
-        layout.addLayout(grid)
+        layout.addLayout(self._create_folder_button_grid(self.view_images))
         section.setLayout(layout)
         return section
 
@@ -155,19 +134,10 @@ class MainWindow(QMainWindow):
         return section
 
     def connect_signals(self):
-        self.right_real_btn.clicked.connect(lambda: self.import_images('Right_Real'))
-        self.left_real_btn.clicked.connect(lambda: self.import_images('Left_Real'))
-        self.right_iclsize_btn.clicked.connect(lambda: self.import_images('Right_ICLSIZE'))
-        self.left_iclsize_btn.clicked.connect(lambda: self.import_images('Left_ICLSIZE'))
-
         self.return_desktop_btn.clicked.connect(self.return_to_desktop)
         self.open_folder_btn.clicked.connect(self.open_image_folder)
         self.extract_data_btn.clicked.connect(self.extract_data)
         self.generate_order_btn.clicked.connect(self.generate_order_form)
-        self.view_right_real_btn.clicked.connect(lambda: self.view_images('Right_Real'))
-        self.view_left_real_btn.clicked.connect(lambda: self.view_images('Left_Real'))
-        self.view_right_iclsize_btn.clicked.connect(lambda: self.view_images('Right_ICLSIZE'))
-        self.view_left_iclsize_btn.clicked.connect(lambda: self.view_images('Left_ICLSIZE'))
         self.delete_images_btn.clicked.connect(self.delete_images)
         self.restore_backup_btn.clicked.connect(self.restore_backup)
         self.close_btn.clicked.connect(self.close_application)
@@ -178,7 +148,7 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, "完了", f"{moved_files}個の画像ファイルを{folder_type}フォルダに移動しました")
         except FileNotFoundError as e:
             QMessageBox.warning(self, "エラー", str(e))
-        except (PermissionError, OSError, shutil.Error) as e:
+        except OSError as e:
             QMessageBox.critical(self, "エラー", f"画像ファイルの移動中にエラーが発生しました: {str(e)}")
 
     def return_to_desktop(self):
@@ -193,7 +163,7 @@ class MainWindow(QMainWindow):
                 return
             moved_files = self.image_service.return_to_desktop(folder)
             QMessageBox.information(self, "完了", f"{moved_files}個の画像ファイルをデスクトップに戻しました")
-        except (FileNotFoundError, PermissionError, OSError, shutil.Error) as e:
+        except OSError as e:
             QMessageBox.critical(self, "エラー", f"画像ファイルの移動中にエラーが発生しました: {str(e)}")
 
     def open_image_folder(self):
@@ -254,7 +224,7 @@ class MainWindow(QMainWindow):
             self.viewer.show()
             self.viewer.load_images(str(image_path))
 
-        except (FileNotFoundError, OSError) as e:
+        except OSError as e:
             QMessageBox.critical(self, "エラー", f"画像表示中にエラーが発生しました: {str(e)}")
 
     def delete_images(self):
@@ -266,16 +236,18 @@ class MainWindow(QMainWindow):
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
             )
 
-            if reply == QMessageBox.StandardButton.Yes:
-                total_copied, backup_path = self.backup_manager.perform_backup(delete_source=True)
-                if total_copied > 0:
-                    QMessageBox.information(
-                        self,
-                        "完了",
-                        f"画像ファイルを削除しバックアップを作成しました\nバックアップ保存先: {backup_path}"
-                    )
+            if reply != QMessageBox.StandardButton.Yes:
+                return
 
-        except (FileNotFoundError, PermissionError, OSError, shutil.Error) as e:
+            total_copied, backup_path = self.backup_manager.perform_backup(delete_source=True)
+            if total_copied > 0:
+                QMessageBox.information(
+                    self,
+                    "完了",
+                    f"画像ファイルを削除しバックアップを作成しました\nバックアップ保存先: {backup_path}"
+                )
+
+        except OSError as e:
             QMessageBox.critical(self, "エラー", f"画像ファイル削除中にエラーが発生しました: {str(e)}")
 
     def restore_backup(self):
@@ -287,18 +259,20 @@ class MainWindow(QMainWindow):
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
             )
 
-            if reply == QMessageBox.StandardButton.Yes:
-                restored_count = self.backup_manager.restore_from_backup()
-                if restored_count > 0:
-                    QMessageBox.information(
-                        self,
-                        "完了",
-                        f"バックアップから{restored_count}個の画像ファイルを復元しました"
-                    )
-                else:
-                    QMessageBox.information(self, "情報", "復元可能な画像ファイルが見つかりませんでした")
+            if reply != QMessageBox.StandardButton.Yes:
+                return
 
-        except (FileNotFoundError, PermissionError, OSError, shutil.Error) as e:
+            restored_count = self.backup_manager.restore_from_backup()
+            if restored_count > 0:
+                QMessageBox.information(
+                    self,
+                    "完了",
+                    f"バックアップから{restored_count}個の画像ファイルを復元しました"
+                )
+            else:
+                QMessageBox.information(self, "情報", "復元可能な画像ファイルが見つかりませんでした")
+
+        except OSError as e:
             QMessageBox.critical(self, "エラー", f"バックアップの復元中にエラーが発生しました: {str(e)}")
 
     def close_application(self):
@@ -319,6 +293,6 @@ class MainWindow(QMainWindow):
             self.close()
             return True
 
-        except (FileNotFoundError, PermissionError, OSError, shutil.Error) as e:
+        except OSError as e:
             QMessageBox.critical(self, "エラー", f"終了処理中にエラーが発生しました: {str(e)}")
             return False

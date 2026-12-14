@@ -46,7 +46,7 @@ class BackupManager:
                     if delete_source:
                         file_path.unlink()
                     copied_files += 1
-                except (FileNotFoundError, PermissionError, OSError, shutil.Error) as e:
+                except OSError as e:
                     QMessageBox.warning(self._parent, "警告", f"ファイル処理中にエラーが発生しました: {str(e)}")
 
         return copied_files
@@ -70,7 +70,7 @@ class BackupManager:
 
             return total_copied, backup_path
 
-        except (FileNotFoundError, PermissionError, OSError, shutil.Error) as e:
+        except OSError as e:
             QMessageBox.critical(self._parent, "エラー", f"バックアップ処理中にエラーが発生しました: {str(e)}")
             return 0, None
 
@@ -94,6 +94,6 @@ class BackupManager:
 
             return restored_count
 
-        except (FileNotFoundError, PermissionError, OSError, shutil.Error) as e:
+        except OSError as e:
             QMessageBox.critical(self._parent, "エラー", f"復元処理中にエラーが発生しました: {str(e)}")
             return 0

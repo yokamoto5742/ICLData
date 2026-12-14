@@ -1,7 +1,19 @@
+import os
+from unittest.mock import MagicMock, patch
+
 import numpy as np
 import pandas as pd
 import pytest
-from unittest.mock import MagicMock, patch
+from PyQt6.QtWidgets import QApplication
+
+# テスト中に実際のウィンドウを表示しない
+os.environ['QT_QPA_PLATFORM'] = 'offscreen'
+
+
+@pytest.fixture(scope='session')
+def qapp() -> QApplication:
+    """画面部品の生成に必要なQApplication"""
+    return QApplication([])
 
 
 @pytest.fixture
