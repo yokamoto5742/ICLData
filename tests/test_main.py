@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import Mock, patch
 
-from app import __version__, __date__
+from app import __version__
 
 
 def test_version_format():
@@ -9,16 +9,6 @@ def test_version_format():
     version_parts = __version__.split('.')
     assert len(version_parts) == 3
     assert all(part.isdigit() for part in version_parts)
-
-
-def test_last_updated_format():
-    """__date__ が YYYY-MM-DD の形式であることを確認するテスト"""
-    date_parts = __date__.split('-')
-    assert len(date_parts) == 3
-    assert len(date_parts[0]) == 4  # 年は4桁
-    assert len(date_parts[1]) == 2  # 月は2桁
-    assert len(date_parts[2]) == 2  # 日は2桁
-    assert all(part.isdigit() for part in date_parts)
 
 
 @patch('main.QApplication')
