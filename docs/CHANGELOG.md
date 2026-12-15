@@ -4,6 +4,12 @@
 
 このファイルのフォーマットは [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に基づいており、バージョニングは [Semantic Versioning](https://semver.org/lang/ja/) に従います。
 
+## [1.1.1] - 2026-12-15
+
+### 修正
+
+- **service/extraction_service.py**: 「計算用ファイル作成」で、エクスプローラーで前処理画像のフォルダを開いているときなどに、「[WinError 5] アクセスが拒否されました」で抽出が失敗する問題を修正した。フォルダごと削除して作り直すのをやめ、フォルダは残して中の JPEG だけを削除するようにした
+
 ## [1.1.0] - 2026-12-14
 
 ### 変更

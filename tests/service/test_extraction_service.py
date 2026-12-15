@@ -25,7 +25,7 @@ class TestExtractionServiceRun:
 
         with patch('service.extraction_service.real_data_extractor') as mock_real, \
              patch('service.extraction_service.iclsize_data_extractor') as mock_iclsize, \
-             patch('service.extraction_service.shutil.rmtree'), \
+             patch('service.extraction_service.ExtractionService._prepare_debug_dir'), \
              patch('pathlib.Path.mkdir'):
 
             def fake_process(directory, eye, config, progress_callback=None):
@@ -55,7 +55,7 @@ class TestExtractionServiceRun:
 
         with patch('service.extraction_service.real_data_extractor') as mock_real, \
              patch('service.extraction_service.iclsize_data_extractor') as mock_iclsize, \
-             patch('service.extraction_service.shutil.rmtree'), \
+             patch('service.extraction_service.ExtractionService._prepare_debug_dir'), \
              patch('pathlib.Path.mkdir'):
 
             def fake_process(directory, eye, config, progress_callback=None):
@@ -84,7 +84,7 @@ class TestExtractionServiceRun:
 
         with patch('service.extraction_service.real_data_extractor') as mock_real, \
              patch('service.extraction_service.iclsize_data_extractor') as mock_iclsize, \
-             patch('service.extraction_service.shutil.rmtree'):
+             patch('service.extraction_service.ExtractionService._prepare_debug_dir'):
 
             mock_real.process_directory.return_value = []
             mock_iclsize.process_directory.return_value = []

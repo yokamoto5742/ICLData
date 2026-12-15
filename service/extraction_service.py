@@ -1,4 +1,3 @@
-import shutil
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
@@ -51,8 +50,9 @@ class ExtractionService:
             df.to_csv(output_file, index=False, encoding='utf-8-sig')
 
     def _prepare_debug_dir(self) -> None:
-        """デバッグ用の前処理画像保存ディレクトリを毎回リセットして再作成する"""
+        """デバッグ用の前処理画像保存ディレクトリを空にする"""
+        # フォルダごと削除すると、エクスプローラーで開いているときなどに WinError 5 になるため中身だけ消す
         debug_dir = self.config.get_path('processed_path')
-        if debug_dir.exists():
-            shutil.rmtree(debug_dir)
         debug_dir.mkdir(exist_ok=True)
+        for file_path in list_jpeg_files(debug_dir):
+            file_path.unlink()
