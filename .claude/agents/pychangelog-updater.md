@@ -1,5 +1,5 @@
 ---
-name: changelog-updater
+name: pychangelog-updater
 description: "Use this agent to record user-facing changes (features, fixes, behavior changes, security fixes) in docs/CHANGELOG.md before committing a code change, or when the user asks to update the changelog."
 model: sonnet
 color: orange
